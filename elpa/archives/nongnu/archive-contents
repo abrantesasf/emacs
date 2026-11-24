@@ -92,14 +92,14 @@
       (:maintainer "stardiviner" . "numbchild@gmail.com")
       (:commit . "b2ffd8441851659cb1cc844156073967729585e5"))])
  (au-themes
-  . [(0 4 0) ((emacs (29 1)) (modus-themes (5 2 0)))
+  . [(0 4 2) ((emacs (29 1)) (modus-themes (5 2 0)))
      "Sensory-safe themes for autism and neurodivergence" tar
      ((:url . "https://github.com/szymonwilczek/au-themes")
       (:keywords "faces" "themes" "accessibility" "autism"
 		 "neurodivergence")
       (:maintainer "Szymon Wilczek" . "swilczek.lx@gmail.com")
       (:authors ("Szymon Wilczek" . "swilczek.lx@gmail.com"))
-      (:commit . "9c20af3d68146fd8cc325302023d88817fce1f90"))])
+      (:commit . "f7c5fb93d03eb3fe6efd3038b0f510986a1fe4e5"))])
  (auto-dim-other-buffers
   . [(2 2 3) ((emacs (27 1)))
      "Makes windows without focus less prominent" tar
@@ -637,12 +637,12 @@
       (:authors ("Sylvain Benner" . "sylvain.benner@gmail.com"))
       (:commit . "3c65fecd9917a41eaf6460f22187e2323821f3ce"))])
  (evil-matchit
-  . [(5 0 0) ((emacs (27 1))) "Vim matchit ported to Evil" tar
+  . [(5 0 1) ((emacs (27 1))) "Vim matchit ported to Evil" tar
      ((:url . "http://github.com/redguardtoo/evil-matchit")
       (:keywords "matchit" "vim" "evil")
       (:maintainer "Chen Bin" . "chenbin.sh@gmail.com")
       (:authors ("Chen Bin" . "chenbin.sh@gmail.com"))
-      (:commit . "4cb8dd3d811ecb2abd774b491223ac5460dcdd5e"))])
+      (:commit . "d3777fe1984b081537f6410c3f907ff1d24c6225"))])
  (evil-nerd-commenter
   . [(3 6 1) ((emacs (26 1)))
      "Comment/uncomment lines efficiently. Like Nerd Commenter in Vim"
@@ -1319,12 +1319,12 @@
       (:authors ("Jason R. Blevins" . "jblevins@xbeta.org"))
       (:commit . "f5d520b3ee7722dd2231ab586ba51d8eb166e49b"))])
  (markdown-ts-appear
-  . [(0 4 0) ((emacs (31 1))) "Reveal Markdown source at point" tar
+  . [(0 4 1) ((emacs (31 1))) "Reveal Markdown source at point" tar
      ((:url . "https://github.com/Thysrael/markdown-ts-appear")
       (:keywords "text" "convenience")
       (:maintainer "Thysrael" . "thysrael@163.com")
       (:authors ("Thysrael" . "thysrael@163.com"))
-      (:commit . "812a2155617c6b3175f00ce594f36cea4d84f2f4"))])
+      (:commit . "6d1b95e57a04c938fb39b0c61a04e9dbacbae1ff"))])
  (mastodon
   . [(2 1 8) ((emacs (29 1)) (compat (31)) (persist (0 8)) (tp (0 8)))
      "Client for fediverse services using the Mastodon API" tar

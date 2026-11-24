@@ -360,8 +360,28 @@ It respects `doom-modeline-enable-word-count'."
   :type '(repeat (symbol :tag "Major-Mode") )
   :group 'doom-modeline)
 
+(defcustom doom-modeline-word-count-throttle 1.0
+  "Minimum seconds between two full-buffer word-count scans.
+While the buffer keeps changing, the previously computed count is shown
+until this interval elapses, so continuous editing on a large buffer can
+never trigger a `count-words' scan on every keystroke.  Set to 0 to scan on
+every render (the old behavior)."
+  :type 'number
+  :group 'doom-modeline)
+
 (defcustom doom-modeline-enable-buffer-position t
   "Whether display the buffer position information."
+  :type 'boolean
+  :group 'doom-modeline)
+
+(defcustom doom-modeline-enable-src-line nil
+  "Whether display the line number relative to the current Org Babel source block.
+
+When non-nil, the `buffer-position' segment shows \"src:N\" beside the
+buffer position, where N is the line of point relative to the beginning
+of the source block, matching the numbering Org Babel uses in error
+messages.  It has no effect outside `org-mode' buffers and requires
+`doom-modeline-enable-buffer-position' to be non-nil."
   :type 'boolean
   :group 'doom-modeline)
 
@@ -573,6 +593,16 @@ It respects option `doom-modeline-icon'."
 (defcustom doom-modeline-vcs-display-function #'doom-modeline-vcs-name
   "The function to display the branch name."
   :type 'function
+  :group 'doom-modeline)
+
+(defcustom doom-modeline-vcs-remote-state-check nil
+  "Whether to query `vc-state' for remote files.
+
+When nil (the default), remote buffers show the branch name from `vc-mode'
+with a neutral state.  `vc-backend' and `vc-state' probe the working tree
+and can perform synchronous TRAMP I/O, stalling Emacs on a slow or lost
+connection.  Set this to non-nil to restore live state at that cost."
+  :type 'boolean
   :group 'doom-modeline)
 
 (defcustom doom-modeline-vcs-state-faces-alist
@@ -1201,6 +1231,12 @@ Which are not explicitly listed in `doom-modeline-vcs-state-faces-alist'."
 (declare-function ffip-project-root "ext:find-file-in-project")
 (declare-function project-root "project")
 (declare-function projectile-project-root "ext:projectile")
+
+;; Emacs globals read by `abbreviate-file-name'; declaring them keeps the
+;; byte compiler quiet without changing their values.
+(defvar abbreviated-home-dir)
+(defvar directory-abbrev-alist)
+(defvar file-name-handler-alist)
 
 
 ;;
@@ -1861,6 +1897,22 @@ respectively."
 (add-hook 'window-size-change-functions #'doom-modeline-window-size-change)
 
 (defvar-local doom-modeline--project-root nil)
+(defvar-local doom-modeline--project-root-abbrev-cache nil
+  "Cache of the abbreviated project root for the current buffer.
+Cons of (KEY . ABBREV), where KEY is
+(PATH DIRECTORY-ABBREV-ALIST ABBREVIATED-HOME-DIR FILE-NAME-HANDLER-ALIST).
+`abbreviate-file-name' depends on all four values, so a mismatch
+invalidates the cache without any hook.  `file-name-handler-alist' is
+compared with `eq' because handlers are registered by replacing the
+variable with a new list, not by mutating the list in place.")
+
+(defsubst doom-modeline--project-root-abbrev-cache-key-p (a b)
+  "Return non-nil when abbreviation cache keys A and B are equivalent."
+  (and (equal (nth 0 a) (nth 0 b))
+       (equal (nth 1 a) (nth 1 b))
+       (equal (nth 2 a) (nth 2 b))
+       (eq (nth 3 a) (nth 3 b))))
+
 (defun doom-modeline--project-root ()
   "Get the path to the project root.
 Return nil if no project was found."
@@ -1896,7 +1948,8 @@ Return nil if no project was found."
      ;; a mode-line value.
      (dolist (buf (buffer-list))
        (with-current-buffer buf
-         (setq doom-modeline--project-root nil))))))
+         (setq doom-modeline--project-root nil
+               doom-modeline--project-root-abbrev-cache nil))))))
 
 (defun doom-modeline-project-p ()
   "Check if the file is in a project."
@@ -1904,9 +1957,25 @@ Return nil if no project was found."
 
 (defun doom-modeline-project-root ()
   "Get the path to the root of your project.
-Return `default-directory' if no project was found."
-  (abbreviate-file-name
-   (or (doom-modeline--project-root) default-directory)))
+Return `default-directory' if no project was found.
+
+The result of `abbreviate-file-name' is cached per buffer.  The cache
+key includes the path and every global value the abbreviation depends
+on, so changing the project root, the current directory, the abbrev
+table, the home-dir abbreviation or the file-name handler table
+automatically invalidates it."
+  (let* ((path (or (doom-modeline--project-root) default-directory))
+         (key (list path
+                    directory-abbrev-alist
+                    abbreviated-home-dir
+                    file-name-handler-alist))
+         (cached doom-modeline--project-root-abbrev-cache))
+    (if (and cached
+             (doom-modeline--project-root-abbrev-cache-key-p (car cached) key))
+        (cdr cached)
+      (let ((abbrev (abbreviate-file-name path)))
+        (setq doom-modeline--project-root-abbrev-cache (cons key abbrev))
+        abbrev))))
 
 (defun doom-modeline--format-buffer-file-name ()
   "Get and format the buffer file name."

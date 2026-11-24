@@ -4,9 +4,9 @@
 
 ;; Author: Vincent Zhang <seagle0128@gmail.com>
 ;; Homepage: https://github.com/seagle0128/doom-modeline
-;; Package-Version: 20261118.1436
-;; Package-Revision: cbcfe901d52c
-;; Package-Requires: ((emacs "25.1") (compat "30.1.0.0") (nerd-icons "0.1.0") (shrink-path "0.3.1"))
+;; Package-Version: 20261123.1603
+;; Package-Revision: 8b844528f2c0
+;; Package-Requires: ((emacs "25.1") (compat "30.1.0.0") (nerd-icons "0.1.0") (shrink-path "0.3.1") (timeout "2.1.6"))
 ;; Keywords: faces mode-line
 
 ;; This file is not part of GNU Emacs.

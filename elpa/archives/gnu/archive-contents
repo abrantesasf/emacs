@@ -1528,13 +1528,13 @@
        ("Michelangelo Rodriguez" . "michelangelo.rodriguez@gmail.com"))
       (:commit . "f5deabe3b490fa72365922ce76f6df3dd0b5a27c"))])
  (greenbar
-  . [(1 2 260317) ((emacs (27 1)))
+  . [(1 2 261121) ((emacs (27 1)))
      "Mark comint output with \"greenbar\" background" tar
      ((:keywords "faces" "terminals")
       (:maintainer "Michael R. Mauger" . "michael@mauger.com")
       (:authors ("Michael R. Mauger" . "michael@mauger.com"))
       (:url . "https://elpa.gnu.org/packages/greenbar.html")
-      (:commit . "eedbec6a0c56be403fdbe0b1f38a4acd4f11d09b"))])
+      (:commit . "0bc2ee574cfe92f8981e2570f8adc3f8b1007b6f"))])
  (gtags-mode
   . [(1 9 5) ((emacs (28)))
      "GNU Global integration with xref, project and imenu." tar
@@ -1772,13 +1772,13 @@
       (:authors ("Daniel Mendler" . "mail@daniel-mendler.de"))
       (:commit . "bccb08062a3372629015bcd2c197490b7d005f37"))])
  (jit-spell
-  . [(0 6) ((emacs (28 1)) (compat (31 1)))
+  . [(0 6 1) ((emacs (28 1)) (compat (31 1)))
      "Just-in-time spell checking" tar
      ((:url . "https://github.com/astoff/jit-spell")
       (:keywords "text")
       (:maintainer "Augusto Stoffel" . "arstoffel@gmail.com")
       (:authors ("Augusto Stoffel" . "arstoffel@gmail.com"))
-      (:commit . "493237accb3759b9ca22b1346a90cceae08d4853"))])
+      (:commit . "c92e8cb43a98a8ef3fbe36b4db22230762b8cea3"))])
  (js2-mode
   . [(20231224) ((emacs (24 1)) (cl-lib (0 5)))
      "Improved JavaScript editing mode" tar
@@ -3594,7 +3594,7 @@
       (:authors ("Andrii Kolomoiets" . "andreyk.mad@gmail.com"))
       (:commit . "d044448965d31ca8214f8bca48487e4d9b9d9a0f"))])
  (vc-jj
-  . [(0 5) ((emacs (28 1)) (compat (29 4)))
+  . [(0 6) ((emacs (28 1)) (compat (30 1)) (project (0 11 2)))
      "VC backend for the Jujutsu version control system" tar
      ((:url . "https://codeberg.org/emacs-jj-vc/vc-jj.el")
       (:keywords "vc" "tools")
@@ -3602,7 +3602,7 @@
 		   ("Kristoffer Balintona" . "krisbalintona@gmail.com"))
       (:authors ("Rudolf Schlatte" . "rudi@constantly.at")
 		("Kristoffer Balintona" . "krisbalintona@gmail.com"))
-      (:commit . "13b00216330c381179659f5210472fe975c2805d"))])
+      (:commit . "e3cbce6985efffaf0ef5f28338d3145bc53dfd1e"))])
  (vcard
   . [(0 2 2) ((emacs (27 1))) "Package for handling vCard files" tar
      ((:keywords "vcard" "mail" "news")

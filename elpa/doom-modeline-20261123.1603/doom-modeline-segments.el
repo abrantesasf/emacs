@@ -29,6 +29,7 @@
 
 (require 'doom-modeline-core)
 (require 'doom-modeline-env)
+(require 'timeout)
 (eval-when-compile
   (require 'cl-lib)
   (require 'seq)
@@ -351,7 +352,12 @@ redisplay only reads a string instead of recomputing it."
               'doom-modeline-warning))
 
            ;; remote
-           (when (file-remote-p default-directory)
+           ;; PERF: reuse the directory-derived host from the shared cache;
+           ;; `file-remote-p' otherwise re-parses the TRAMP prefix on every
+           ;; post-command refresh.  Keep the stringp guard so a nil
+           ;; `default-directory' never reaches `file-remote-p'.
+           (when (and (stringp default-directory)
+                      (car (doom-modeline--default-directory-info)))
              (propertize
               (doom-modeline-buffer-file-state-icon
                "nf-md-remote_desktop" "@" "%1@"
@@ -362,7 +368,7 @@ redisplay only reads a string instead of recomputing it."
                                    (with-selected-window window
                                      (if (stringp default-directory)
                                          (concat
-                                          (if (file-remote-p default-directory)
+                                          (if (car (doom-modeline--default-directory-info))
                                               "Current directory is remote: "
                                             "Current directory is local: ")
                                           default-directory)
@@ -375,19 +381,23 @@ redisplay only reads a string instead of recomputing it."
 The files may be deleted or modified by outside applications."
   (setq doom-modeline--buffer-file-state-icon
         (when doom-modeline-buffer-state-icon
-          (cond ((and buffer-file-name
-                      ;; Avoid freezing while connection is lost
-                      (not (file-remote-p buffer-file-name))
-                      (not (file-exists-p buffer-file-name)))
-                 (doom-modeline-buffer-file-state-icon
-                  "nf-md-cancel" "🚫" "!"
-                  'doom-modeline-urgent))
-                ((not (or (and buffer-file-name
-                               (file-remote-p buffer-file-name))
-                          (verify-visited-file-modtime (current-buffer))))
-                 (doom-modeline-buffer-file-state-icon
-                  "nf-md-reload_alert" "⟳" "%1*"
-                  'doom-modeline-warning)))))
+          ;; PERF: both branches used to call `file-remote-p' on the same
+          ;; file.  Resolve it once; remote files still skip the synchronous
+          ;; `file-exists-p' check that can hang on a lost connection.
+          (let* ((file buffer-file-name)
+                 (remote (and file (file-remote-p file))))
+            (cond ((and file
+                        ;; Avoid freezing while connection is lost
+                        (not remote)
+                        (not (file-exists-p file)))
+                   (doom-modeline-buffer-file-state-icon
+                    "nf-md-cancel" "🚫" "!"
+                    'doom-modeline-urgent))
+                  ((not (or remote
+                            (verify-visited-file-modtime (current-buffer))))
+                   (doom-modeline-buffer-file-state-icon
+                    "nf-md-reload_alert" "⟳" "%1*"
+                    'doom-modeline-warning))))))
   (force-mode-line-update))
 
 (defvar doom-modeline--refresh-state-icon-timer nil)
@@ -819,8 +829,14 @@ ICON-SET is the nerd-icons set ICON belongs to, `devicon' by default."
         doom-modeline--in-git-worktree-p nil)
 
   (when (and vc-mode buffer-file-name)
-    (let* ((backend (vc-backend buffer-file-name))
-           (state (vc-state buffer-file-name backend))
+    ;; PERF: `vc-backend' and `vc-state' probe the working tree and can block
+    ;; on a slow or lost TRAMP connection.  By default remote buffers keep
+    ;; the branch name from `vc-mode' and skip the live state query.
+    (let* ((remote (and (not doom-modeline-vcs-remote-state-check)
+                        (file-remote-p buffer-file-name)))
+           (backend (unless remote (vc-backend buffer-file-name)))
+           (state (if remote 'up-to-date
+                    (vc-state buffer-file-name backend)))
            (icon (cond ((memq state '(edited added))
                         (doom-modeline-vcs-icon "nf-dev-git_compare" "🔃" "*" 'doom-modeline-info))
                        ((eq state 'needs-merge)
@@ -842,8 +858,8 @@ ICON-SET is the nerd-icons set ICON belongs to, `devicon' by default."
                                   doom-modeline-ellipsis)
                                str)
                              'face face)))
-      ;; Check whether in git worktree
-      (when (eq backend 'Git)
+      ;; Check whether in git worktree (also guarded against TRAMP hangs)
+      (when (and (not remote) (eq backend 'Git))
         (setq doom-modeline--in-git-worktree-p (doom-modeline--in-git-worktree-p)))
       ;; Set VCS state
       (setq doom-modeline--vcs `((icon . ,icon) (text . ,text))))))
@@ -1388,16 +1404,46 @@ re-splitting and rewrapping the string each time is pure overhead."
 ;;
 
 (defvar-local doom-modeline--word-count nil
-  "Cached word count of the current buffer, or nil when stale.
-Computing `count-words' scans the whole buffer, so it must not run on
-every redisplay.  It is invalidated by `after-change-functions' and computed
-lazily when the segment is next rendered.")
+  "Last word count of the current buffer, or nil before the first scan.
+This is throttle state, not a per-edit cache: continuous editing never
+invalidates it, so a full-buffer `count-words' scan can run at most once
+per `doom-modeline-word-count-throttle' seconds.
 
-(defun doom-modeline--invalidate-word-count (&rest _)
-  "Mark the cached word count of the current buffer as stale."
-  (setq doom-modeline--word-count nil))
+The value is per-buffer because `timeout-throttle' caches the result of the
+throttled function globally; a shared count would leak between buffers.")
 
-(add-hook 'after-change-functions #'doom-modeline--invalidate-word-count)
+(defun doom-modeline--count-words-now ()
+  "Scan the whole buffer unconditionally and return the word count."
+  (count-words (point-min) (point-max)))
+
+(defun doom-modeline--scan-word-count ()
+  "Return (BUFFER . COUNT) for the current buffer.
+Tagging the result with BUFFER lets the caller reject a cached result that
+`timeout-throttle' returns on behalf of a different buffer."
+  (cons (current-buffer) (doom-modeline--count-words-now)))
+
+;; Throttle the expensive scan once, at load time.  Passing the option symbol
+;; lets `timeout-throttle' read the current value at each scheduling, so
+;; changing `doom-modeline-word-count-throttle' takes effect without reload.
+;; The advice closure keeps a single global result/timer; per-buffer state is
+;; maintained in `doom-modeline--word-count' instead.
+(timeout-throttle #'doom-modeline--scan-word-count
+                  'doom-modeline-word-count-throttle)
+
+(defun doom-modeline--word-count ()
+  "Return the word count of the current buffer, throttling full scans.
+A throttled `count-words' scan runs at most once per
+`doom-modeline-word-count-throttle' seconds.  When the cached result was
+computed for another buffer, this buffer reuses its own last value, or does
+one unthrottled scan on its first render."
+  (pcase-let ((`(,buffer . ,count) (doom-modeline--scan-word-count)))
+    (if (eq buffer (current-buffer))
+        (setq doom-modeline--word-count count)
+      ;; The throttle returned another buffer's result.  On the first render
+      ;; of this buffer, scan once so we never display a bogus 0.
+      (unless doom-modeline--word-count
+        (setq doom-modeline--word-count (doom-modeline--count-words-now)))))
+  (or doom-modeline--word-count 0))
 
 (doom-modeline-def-segment word-count
   "The buffer word count.
@@ -1405,9 +1451,7 @@ Displayed when in a major mode in `doom-modeline-continuous-word-count-modes'.
 Respects `doom-modeline-enable-word-count'."
   (when (and doom-modeline-enable-word-count
              (member major-mode doom-modeline-continuous-word-count-modes))
-    (unless doom-modeline--word-count
-      (setq doom-modeline--word-count (count-words (point-min) (point-max))))
-    (propertize (format " %dW" doom-modeline--word-count)
+    (propertize (format " %dW" (doom-modeline--word-count))
                 'face (doom-modeline-face))))
 
 
@@ -2200,18 +2244,62 @@ result is cached and invalidated by `after-change-functions'.")
 
 (add-hook 'after-change-functions #'doom-modeline--invalidate-total-lines)
 
+(declare-function org-babel-where-is-src-block-head "ob")
+
+(defvar-local doom-modeline--src-line-cache nil
+  "Cache of the point's line within the current Org Babel source block.
+A cons of (KEY . LINE).  KEY records the buffer state LINE was computed
+for, and LINE is the line number relative to the source block head (or
+nil when point is outside a source block).  Locating the block head and
+counting lines both scan the buffer, so they must not run on every
+redisplay.")
+
+(defun doom-modeline--src-line ()
+  "Return the line of point within the current Org Babel source block.
+The count is relative to the `#+begin_src' line, so 1 is the first line
+of code in the block.  Return nil when point is not inside a source
+block (including on its `#+begin_src' line), when the buffer is not Org,
+or when Org Babel is unavailable.
+
+The result is cached and recomputed only when point, the buffer text, the
+major mode or the narrowing changes; see `doom-modeline--src-line-cache'."
+  (when (and (derived-mode-p 'org-mode)
+             (fboundp 'org-babel-where-is-src-block-head))
+    (let* ((key (list (point) (buffer-modified-tick) major-mode
+                      (point-min) (point-max)))
+           (cache doom-modeline--src-line-cache))
+      (unless (and cache (equal (car cache) key))
+        (setq doom-modeline--src-line-cache
+              (cons key
+                    (save-match-data
+                      (save-excursion
+                        ;; Org's block lookup sets match-data and may fail on
+                        ;; malformed blocks; never break redisplay over it.
+                        (ignore-errors
+                          (let* ((head (org-babel-where-is-src-block-head))
+                                 (line (and head
+                                            (- (line-number-at-pos)
+                                               (line-number-at-pos head)))))
+                            ;; The `#+begin_src' line holds no code line.
+                            (when (and line (> line 0)) line))))))))
+      (cdr doom-modeline--src-line-cache))))
+
 (doom-modeline-def-segment buffer-position
   "The buffer position information.
-Respects `doom-modeline-enable-buffer-position'."
+Respects `doom-modeline-enable-buffer-position' and, for the line within
+the current Org Babel source block, `doom-modeline-enable-src-line'."
   (when doom-modeline-enable-buffer-position
-    (let ((visible (doom-modeline--segment-visible 'buffer-position))
-          (sep (doom-modeline-spc))
-          (wsep (doom-modeline-wspc))
-          (face (doom-modeline-face))
-          (help-echo "Buffer percentage\n\
+    (let* ((visible (doom-modeline--segment-visible 'buffer-position))
+           (sep (doom-modeline-spc))
+           (wsep (doom-modeline-wspc))
+           (face (doom-modeline-face))
+           (help-echo "Buffer percentage\n\
 mouse-1: Display Line and Column Mode Menu")
-          (mouse-face 'doom-modeline-highlight)
-          (local-map mode-line-column-line-number-mode-map))
+           (mouse-face 'doom-modeline-highlight)
+           (local-map mode-line-column-line-number-mode-map)
+           (src-line (and doom-modeline-enable-src-line
+                          (doom-modeline--src-line)))
+           (src-line-text (and src-line (format "src:%d" src-line))))
       `(,wsep
 
         ;; Line and column
@@ -2241,6 +2329,15 @@ mouse-1: Display Line and Column Mode Menu")
          local-map ,local-map)
 
         ((or line-number-mode column-number-mode)
+         ,sep)
+
+        ;; Line within the current Org Babel source block
+        (,src-line
+         (:propertize ,src-line-text
+          face ,face
+          help-echo "Line within the current Org Babel source block"
+          mouse-face ,mouse-face
+          local-map ,local-map)
          ,sep)
 
         ;; Visual position
