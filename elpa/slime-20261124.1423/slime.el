@@ -3,8 +3,8 @@
 ;; URL: https://github.com/slime/slime
 ;; Package-Requires: ((emacs "24.3") (macrostep "0.9"))
 ;; Keywords: languages, lisp, slime
-;; Package-Version: 20261108.2146
-;; Package-Revision: 26cdc8bb6182
+;; Package-Version: 20261124.1423
+;; Package-Revision: 77e704daee09
 
 ;;;; License and Commentary
 
