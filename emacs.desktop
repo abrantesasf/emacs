@@ -14,6 +14,6 @@ Categories=Utility;Development;TextEditor;
 StartupWMClass=Emacs
 Keywords=Text;Editor;
 Icon[en_US]=emacs
-Exec=/home/abrantesasf/bin/emacs.sh
+Exec=sh -c "\\$HOME/bin/emacs.sh"
 Name[en_US]=Emacs (GUI)
 Comment[en_US]=GNU Emacs is an extensible, customizable text editor - and more
