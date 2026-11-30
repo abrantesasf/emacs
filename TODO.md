@@ -5,13 +5,6 @@ o item para o histórico, no fim do arquivo.
 
 ## Pendências abertas
 
-### Ações manuais (fora do repositório)
-
-- [ ] Copiar de novo o atalho da área de trabalho, que é uma cópia antiga
-      (ainda com `/home/abrantesasf` fixo no `Exec`):
-      `cp ~/.emacs.d/emacs.desktop ~/Desktop/` (no GNOME, talvez seja
-      preciso "Permitir execução" de novo). Repetir em cada máquina.
-
 ### Portabilidade
 
 - [ ] Caminhos fixos em `/opt` (não dependem do HOME, mas exigem os
@@ -47,6 +40,10 @@ o item para o histórico, no fim do arquivo.
 
 ### 2026-11-30
 
+- [x] Atalho da área de trabalho copiado de novo nesta máquina
+      (`cp ~/.emacs.d/emacs.desktop ~/Desktop/`); o novo `Exec` com
+      `$HOME` foi testado e funcionou. Nas outras máquinas, basta copiar
+      do mesmo jeito (como diz o README).
 - [x] Autocompletar para AVR-C puro: novo `config/avr.el` (commit
       `51460e2d`). Detecta AVR-C por `#include <avr/...>` ou Makefile com
       `MCU`; microcontrolador por `C-c b` > Makefile > `avr-mcu-padrao`;
