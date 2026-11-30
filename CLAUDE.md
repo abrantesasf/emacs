@@ -22,6 +22,11 @@ O repositório **é** o `~/.emacs.d` (link simbólico), e `~/.emacs` é um link 
 - **`snippets/`**: snippets do yasnippet por modo (`c-mode`, `latex-mode`, `markdown-mode`). Eles são material de aula: cabeçalhos de C no estilo CS50, K&R e Eric Roberts, e questões da classe LaTeX `exam`.
 - **Git/GPG** (`config/gitconf.el`): usa `epg-pinentry-mode 'loopback`, e a combinação foi difícil de acertar (veja o comentário no arquivo). Não mexa sem necessidade. `find-file-visit-truename`/`vc-follow-symlinks` ficam em `nil` de propósito, por causa dos links simbólicos.
 - **`emacs.sh`** (chamado pelo `emacs.desktop`): faz `git pull`, abre o Emacs e, ao fechar, roda `git add .` e um commit assinado com GPG com a mensagem "Atualizações", seguido de push. Ele não faz commit se houver conflito e não faz push se o pull falhou. Por isso **tudo o que estiver no diretório e não for ignorado acaba commitado** automaticamente. Arquivos temporários (por exemplo `.swp` do Vim) precisam estar no `.gitignore`.
+- **Arduino e AVR-C** (`config/arduino.el`, `config/avr.el`): o autocompletar é do `company-clang`, com argumentos ajustados por buffer (`setq-local company-clang-arguments`). Os outros buffers C/C++ ficam com o valor global (`nil`).
+  - `.ino` (em `c++-mode`): `--target=avr`, o `-mmcu` e a variante da placa escolhida, includes do core e das bibliotecas do arduino-cli (`~/.arduino15`, sempre a versão mais recente instalada) e `-include Arduino.h`.
+  - `.c`/`.h` (em `c-mode`): são AVR-C se tiverem `#include <avr/...>` ou se o Makefile da pasta definir `MCU`. Os valores de `MCU`, `F_CPU`, `CPPFLAGS` e `CFLAGS` são pedidos ao próprio `make` (`--eval` com um alvo `emacs-var-%`, sem compilar nada). Usa a avr-libc do `avr-gcc` do PATH e `-nostdlibinc`.
+  - `C-c b` chama `ajustar-placa`, definida em `avr.el`: nos buffers AVR-C pergunta o microcontrolador, nos demais a placa Arduino. A placa ou o chip aparecem em `mode-line-misc-info`.
+- **Portabilidade**: a configuração é usada em várias máquinas, com nomes de HOME diferentes. Não escreva `/home/<usuário>` em nenhum arquivo; use `~`, `$HOME` ou `expand-file-name`. Em `.desktop`, use `Exec=sh -c "\\$HOME/..."`.
 - **`comando_configure.txt`**: instruções para compilar o próprio Emacs (libgccjit, `./configure`, `make`, `make install` e o link `/opt/emacs`).
 
 ## Verificação
@@ -38,6 +43,13 @@ Não há testes nem build. Para validar uma alteração:
 
 O carregamento em batch pode acessar a rede: ele instala pacotes que faltam e às vezes dispara a atualização automática.
 
-## Pendências
+Em batch, o `format-mode-line` sempre devolve vazio. Para testar a mode line, rode o Emacs real em modo terminal com `script -qec "/opt/emacs/bin/emacs -nw -l ~/.emacs -l teste.el" /dev/null`. O `teste.el` usa um `run-at-time`, grava o resultado num arquivo e termina com `kill-emacs`. Para testar o autocompletar em batch, chame `(company-clang 'init)` antes de pedir os candidatos: o backend é assíncrono e devolve `(:async . função)`.
+
+## Regras de trabalho (pedido do usuário)
+
+- Não faça `git commit` nem `git push`. Quando um commit for necessário, sugira a mensagem: uma linha de resumo, uma linha em branco e o corpo detalhado. O usuário faz o commit manualmente.
+- Tabelas sempre em texto puro, alinhadas com espaços num bloco de código, com no máximo 80 colunas. Nunca use tabela markdown.
+
+## Pendências e histórico
 
 Veja `TODO.md`.
