@@ -71,6 +71,8 @@
     (message "Placa ajustada para: %s (%s)"
              placa (nth 1 (assoc placa arduino-placas)))))
 
+;; O atalho C-c b é redefinido em avr.el (comando ajustar-placa), que
+;; chama esta função nos .ino e a escolha de microcontrolador no AVR-C:
 (global-set-key (kbd "C-c b") 'arduino-escolher-placa)
 
 ;; Mostra a placa atual na mode line, só nos buffers .ino. Clicar no

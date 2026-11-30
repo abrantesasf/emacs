@@ -122,6 +122,9 @@
 ;;----------------------------------------------------------;;
 (load "arduino.el")
 
+;; AVR-C puro (sem Arduino), em arquivos .c/.h
+(load "avr.el")
+
 
 ;;----------------------------------------------------------;;
 ;; Configurações Emacs + Git + GPG + Magit
