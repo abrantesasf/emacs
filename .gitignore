@@ -56,3 +56,7 @@ flycheck_*.el
 /eln-cache/
 
 
+
+# Histórico do transient/Magit (estado de execução; values.el e levels.el,
+# se existirem, continuam versionados porque são preferências salvas)
+/transient/history.el

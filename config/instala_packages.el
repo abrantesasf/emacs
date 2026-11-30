@@ -15,7 +15,8 @@
     markdown-mode sml-mode slime-repl-ansi-color
     company-quickhelp-terminal auctex lua-mode drag-stuff
     arduino-mode arduino-cli-mode flycheck auto-minor-mode
-    company-arduino lsp-mode org-board))
+    company-arduino lsp-mode org-board xterm-color polymode
+    poly-noweb poly-markdown poly-R))
 
 ; fetch the list of packages available 
 (unless package-archive-contents
