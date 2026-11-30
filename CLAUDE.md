@@ -55,4 +55,6 @@ Em batch, o `format-mode-line` sempre devolve vazio. Para testar a mode line, ro
 
 ## Pendências e histórico
 
-Veja `TODO.md`.
+- `TODO.md`: pendências abertas e histórico resumido. É o registro mantido pelo Claude.
+- `historico/AAAAMMDD.txt`: transcrição de cada sessão de trabalho com o Claude, que o próprio usuário salva para registro (pedidos e respostas na íntegra). É do usuário, então não edite. Pode ser lido para recuperar contexto e decisões. O backup do Emacs (`*~`) já é ignorado pelo `.gitignore`.
+- Possibilidade futura anotada no `TODO.md`: o mecanismo por FQBN do `placas.el` substituir a tabela fixa `arduino-placas` do AVR.

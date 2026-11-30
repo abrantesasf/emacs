@@ -18,7 +18,7 @@ o item para o histórico, no fim do arquivo.
         arduino-cli só entra no PATH pelo `.bashrc`, que o Emacs aberto
         pelo `emacs.desktop` não lê).
 
-### Arduino / AVR-C (ideias, nenhuma é obrigatória)
+### Arduino / AVR-C / ESP32 / STM32 (ideias, nenhuma é obrigatória)
 
 - [ ] Lembrar a última placa escolhida com `C-c b` entre sessões (hoje
       volta sempre para o Arduino Uno; idem para o microcontrolador
@@ -29,9 +29,20 @@ o item para o histórico, no fim do arquivo.
       falta a detecção dos `.c`, como em `esp32.el`.
 - [ ] ESP32 em `.cpp`/`.hpp` (fora de `.ino`) não é detectado; só `.ino` e
       `.c`/`.h`.
-- [ ] Usar o `placas.el` também para as placas AVR (substituiria a tabela
-      fixa `arduino-placas`); hoje um FQBN `arduino:avr:...` no Makefile
-      ou no comentário já passa pelo `placas.el`.
+- [ ] Possibilidade futura: o mesmo mecanismo por FQBN do `placas.el`
+      substituir a tabela fixa `arduino-placas` do AVR (`config/arduino.el`).
+      Já funciona: um FQBN `arduino:avr:...` no Makefile ou no comentário
+      passa pelo `placas.el` (testado com `arduino:avr:mega`).
+      - A favor: uma lógica só para todas as placas; todas as placas AVR
+        instaladas (não só as 19 da tabela), com `-mmcu`, `F_CPU`,
+        variante e defines tirados do próprio core; a tabela deixa de
+        precisar de manutenção.
+      - Contra: alguns segundos na primeira vez de cada placa em cada
+        máquina (depois fica no cache); depende do arduino-cli; a tabela
+        hoje é instantânea e não precisa de processo externo.
+      - Como fazer: trocar os nomes da tabela por FQBNs (Uno =
+        `arduino:avr:uno`), fazer `arduino-placa` ser um FQBN e deixar o
+        `arduino-configurar-buffer` sempre no ramo do `placas.el`.
 - [ ] Uma placa escolhida com `C-c b` vale só para o buffer (antes valia
       para todos os `.ino`). Se fizer falta, lembrar por pasta ou entre
       sessões (ver o item de lembrar a placa, acima).
@@ -51,8 +62,13 @@ o item para o histórico, no fim do arquivo.
 
 ### 2026-11-30 (ESP32)
 
-- [x] Autocompletar para ESP32 (opção "A2": argumentos pedidos ao
-      arduino-cli por FQBN, com cache em `~/.cache/emacs-placas/`):
+- [x] Diretório `historico/` criado pelo usuário: a transcrição de cada
+      sessão de trabalho com o Claude (`AAAAMMDD.txt`), para registro
+      próprio, além deste TODO.md.
+- [x] Autocompletar para ESP32 (commit `048ebeae`). Opção "A2", escolhida
+      entre: A1 ler os arquivos do core, A2 pedir ao arduino-cli, B clangd
+      via eglot, C arduino-language-server, D esp-clang. Argumentos pedidos
+      ao arduino-cli por FQBN, com cache em `~/.cache/emacs-placas/`:
       novo `config/placas.el` (motor genérico) e `config/esp32.el` (`.c`/`.h`
       de ESP-IDF). Nos `.ino`, placa por buffer: `C-c b` > comentário
       `// placa: <fqbn>` > `PLACA` do Makefile > Uno. Nos `.c`: comentário ou

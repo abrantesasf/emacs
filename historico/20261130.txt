@@ -346,3 +346,71 @@ também escolhe a placa ESP32. CLAUDE.md e TODO.md atualizados.
 
 ABRANTES:
 =========
+Atualize todos os documentos de contexto, status, histórico, TODO e memórias
+internas, com o trabalho que fizemos até aqui. Note que eu passei a incluir no
+repositório um arquivo com nosso histórico de trabalho também, para meus
+próprios fins de registro, adicional ao registro que você faz. Deixe anotada a
+possibilidade do mesmo mecanismo por FQBN poderia, no futuro, substituir a
+tabela fixa arduino-placas do AVR. Sugira a mensagem de commit para a
+atualização da documentação.
+
+
+CLAUDE:
+=======
+O TODO.md está atualizado. Agora vou para o CLAUDE.md, onde registro o diretório
+historico/ e a ideia da tabela AVR.
+
+Atualizei toda a documentação e as memórias com o trabalho até aqui. Não mexi no
+seu historico/20261130.txt e não fiz nenhum commit.
+
+TODO.md
+- A possibilidade de o mecanismo por FQBN substituir a tabela fixa
+  arduino-placas agora é um item detalhado nas pendências:
+  - A favor: uma lógica só para todas as placas, todas as placas AVR instaladas
+    em vez de só as 19 da tabela, e nenhuma tabela para manter.
+  - Contra: alguns segundos na primeira vez de cada placa em cada máquina, e
+    passa a depender do arduino-cli.
+  - Como fazer: trocar os nomes da tabela por FQBNs e fazer arduino-placa ser um
+    FQBN.
+  - Anotei também que um FQBN arduino:avr:... no Makefile ou no comentário já
+    usa esse caminho; testei com o Mega.
+- A seção de pendências passou a se chamar "Arduino / AVR-C / ESP32 / STM32".
+- No histórico entraram:
+  - o commit 048ebeae;
+  - as opções que avaliamos para o ESP32 (A1, A2, B, C e D), com a A2 como a
+    escolhida;
+  - o novo diretório historico/.
+
+CLAUDE.md
+- A seção "Pendências e histórico" agora explica os dois registros:
+  - TODO.md é o registro mantido por mim;
+  - historico/AAAAMMDD.txt é a sua transcrição de cada sessão. Fica anotado que
+    não devo editá-la, mas posso lê-la para recuperar contexto. Os backups *~ do
+    Emacs já estão no .gitignore. 
+- Ela também cita a ideia da tabela AVR.
+
+Memórias internas
+- A memória de status agora registra:
+  - o ESP32 commitado em 048ebeae;
+  - o diretório historico/, que é seu;
+  - o STM32 como próximo passo;
+  - a ideia de trocar a tabela AVR pelo FQBN.
+
+Mensagem de commit sugerida:
+
+Atualiza CLAUDE.md e TODO.md com o trabalho do ESP32 e o historico/
+
+TODO.md: registra o commit 048ebeae do autocompletar ESP32 e as opções
+avaliadas (A1, A2, B, C, D; escolhida a A2); detalha a possibilidade
+de o mecanismo por FQBN do placas.el substituir a tabela fixa
+arduino-placas do AVR (prós, contras e como fazer); seção de
+pendências renomeada para Arduino / AVR-C / ESP32 / STM32.
+
+CLAUDE.md: documenta o diretório historico/, com a transcrição de cada
+sessão de trabalho com o Claude (registro do usuário, não editar),
+além do TODO.md.
+
+Inclui a transcrição atualizada de 30/11 (historico/20261130.txt).
+
+A última linha da mensagem vale porque o seu historico/20261130.txt também está
+modificado. Se não for commitá-lo junto, é só apagar essa linha.
