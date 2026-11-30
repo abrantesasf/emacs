@@ -148,14 +148,15 @@ ou nil se o make falhar."
     (avr-configurar-buffer)
     (message "Microcontrolador deste buffer ajustado para: %s" mcu)))
 
-;; C-c b: em AVR-C pergunta o microcontrolador; nos .ino (e nos demais
-;; buffers), a placa Arduino (ver arduino.el).
+;; C-c b: em AVR-C pergunta o microcontrolador; em C do ESP32, a placa
+;; ESP32 (ver esp32.el); nos .ino (e nos demais buffers), a placa
+;; Arduino (ver arduino.el).
 (defun ajustar-placa ()
-  "Ajusta a placa (Arduino) ou o microcontrolador (AVR-C) do buffer."
+  "Ajusta a placa ou o microcontrolador do buffer."
   (interactive)
-  (if avr--buffer-avr
-      (avr-escolher-mcu)
-    (arduino-escolher-placa)))
+  (cond ((bound-and-true-p esp32--buffer-esp32) (esp32-escolher-placa))
+        (avr--buffer-avr (avr-escolher-mcu))
+        (t (arduino-escolher-placa))))
 
 (global-set-key (kbd "C-c b") 'ajustar-placa)
 

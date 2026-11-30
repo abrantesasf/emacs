@@ -120,10 +120,16 @@
 ;;----------------------------------------------------------;;
 ;; Configurações para Arduino
 ;;----------------------------------------------------------;;
+;; Argumentos do clang para qualquer placa do arduino-cli (ESP32 etc.)
+(load "placas.el")
+
 (load "arduino.el")
 
 ;; AVR-C puro (sem Arduino), em arquivos .c/.h
 (load "avr.el")
+
+;; C do ESP32 (ESP-IDF, sem Arduino), em arquivos .c/.h
+(load "esp32.el")
 
 
 ;;----------------------------------------------------------;;

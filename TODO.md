@@ -13,17 +13,28 @@ o item para o histórico, no fim do arquivo.
       - `config/mit_scheme.el`: `/opt/mit-scheme-12.1-x86-64/bin/mit-scheme`
         (inclui a versão no caminho);
       - `config/slime_config.el`: `/opt/sbcl/bin/sbcl`, `/opt/cmucl/bin/cmucl`;
-      - `emacs.sh` e `emacs.desktop`: `/opt/emacs/bin/emacs`.
+      - `emacs.sh` e `emacs.desktop`: `/opt/emacs/bin/emacs`;
+      - `config/placas.el`: fallback `/opt/arduino-cli/arduino-cli` (o
+        arduino-cli só entra no PATH pelo `.bashrc`, que o Emacs aberto
+        pelo `emacs.desktop` não lê).
 
 ### Arduino / AVR-C (ideias, nenhuma é obrigatória)
 
 - [ ] Lembrar a última placa escolhida com `C-c b` entre sessões (hoje
       volta sempre para o Arduino Uno; idem para o microcontrolador
       escolhido manualmente num buffer AVR-C).
-- [ ] ESP32: o core `esp32:esp32` está instalado no arduino-cli, mas o
-      autocompletar só conhece placas AVR (`arduino-placas` em
-      `config/arduino.el`). Suporte ao ESP32 exigiria outro target do
-      clang (Xtensa/RISC-V) e outros includes.
+- [ ] STM32: o `placas.el` já trata `arm-none-eabi` (`--target=arm-none-eabi`
+      com `-mcpu`, `-mthumb`, `-mfloat-abi`, `-mfpu`), mas falta instalar
+      o core (stm32duino) e testar. Para C puro (HAL/CubeMX, sem Arduino),
+      falta a detecção dos `.c`, como em `esp32.el`.
+- [ ] ESP32 em `.cpp`/`.hpp` (fora de `.ino`) não é detectado; só `.ino` e
+      `.c`/`.h`.
+- [ ] Usar o `placas.el` também para as placas AVR (substituiria a tabela
+      fixa `arduino-placas`); hoje um FQBN `arduino:avr:...` no Makefile
+      ou no comentário já passa pelo `placas.el`.
+- [ ] Uma placa escolhida com `C-c b` vale só para o buffer (antes valia
+      para todos os `.ino`). Se fizer falta, lembrar por pasta ou entre
+      sessões (ver o item de lembrar a placa, acima).
 - [ ] AVR-C: o Makefile só é procurado na pasta do próprio arquivo, não
       nas pastas acima. Estender se houver projetos com o `.c` em
       subpastas (por exemplo `src/`).
@@ -37,6 +48,18 @@ o item para o histórico, no fim do arquivo.
       `company-clang`. Decidir se saem da lista.
 
 ## Histórico
+
+### 2026-11-30 (ESP32)
+
+- [x] Autocompletar para ESP32 (opção "A2": argumentos pedidos ao
+      arduino-cli por FQBN, com cache em `~/.cache/emacs-placas/`):
+      novo `config/placas.el` (motor genérico) e `config/esp32.el` (`.c`/`.h`
+      de ESP-IDF). Nos `.ino`, placa por buffer: `C-c b` > comentário
+      `// placa: <fqbn>` > `PLACA` do Makefile > Uno. Nos `.c`: comentário ou
+      Makefile com `esp32:` (vencem o AVR-C), ou `#include` de `freertos/`,
+      `esp_`, `driver/`. Clang 18 não tem Xtensa: truque com
+      `--target=riscv32` e macros `__XTENSA__`. Testado em batch (ESP32,
+      C3, S3, Mega via Makefile, Uno, AVR-C, C comum) e na mode line.
 
 ### 2026-11-30
 

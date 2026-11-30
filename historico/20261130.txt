@@ -1,0 +1,348 @@
+Histórico de trabalho com o Claude: 30/11/2026
+==============================================
+
+
+ABRANTES:
+=========
+Leia todos os documentos de histórico, contexto, status, TODO e memórias
+internas desse projeto. Resuma onde paramos e se há alguma tarefa pendente.
+
+
+CLAUDE:
+=======
+Li o CLAUDE.md, o TODO.md, as cinco memórias internas e o git log. O repositório
+está limpo e não há nada pendente de commit.
+
+Onde paramos
+
+A última sessão foi em 29 e 30/11/2026. O último commit é o 77c2ad2a, que
+registra no TODO.md o teste do emacs.desktop. O que foi feito nesses dois dias:
+
+- 29/11:
+  - criei o CLAUDE.md e o TODO.md;
+  - sincronizei a package-list (entraram xterm-color e os pacotes poly-*);
+  - o transient/history.el foi para o .gitignore;
+  - gtk.el e ocaml.el continuam no repositório, com o load comentado;
+  - fiz o autocompletar Arduino nos .ino (config/arduino.el): C-c b escolhe a
+    placa, e ela aparece na mode line. 
+
+- 30/11:
+  - fiz o autocompletar para AVR-C puro (config/avr.el, commit 51460e2d). Ele
+    detecta AVR-C por #include <avr/...> ou por um Makefile com MCU, e lê F_CPU,
+    -I e -D do Makefile; 
+  - tirei o HOME fixo do emacs.desktop e do dot_vimrc (commit 23e92a55);
+  - você copiou o novo emacs.desktop para ~/Desktop e testou: funcionou.
+
+Pendências
+
+Nenhuma é urgente. Todas são ideias opcionais:
+
+Área        Pendência
+----------  ----------------------------------------------------------
+Portab.     Caminhos fixos em /opt (mit-scheme, sbcl, cmucl, emacs);
+            avaliar trocar por executable-find
+Arduino     Lembrar entre sessões a placa / o MCU escolhido com C-c b
+Arduino     Suporte ao ESP32 (core instalado, mas o autocompletar só
+            conhece AVR; exigiria outro target do clang e outros includes)
+AVR-C       Procurar o Makefile também nas pastas acima (ex.: src/)
+AVR-C       Toolchain da Microchip em ~/x-tools (gcc 15.1) não é usado;
+            hoje o avr-gcc 7.3.0 é o do sistema
+Pacotes     company-arduino, irony, company-irony e company-c-headers
+            estão instalados e não são usados; decidir se saem
+
+A memória "Status do projeto" ainda citava o commit 0585f35f como o
+último. Atualizei para 77c2ad2a. Fora isso, as memórias batem com o TODO.md e o
+histórico do git.
+
+Quer atacar alguma dessas pendências? A mais simples é a dos pacotes sem uso, e
+a mais útil no dia a dia deve ser lembrar a placa entre sessões.
+
+
+ABRANTES:
+=========
+Antes de trabalhar nessas pendências que não são urgentes, eu gostaria de fazer
+outra coisa: incluir o autocompleto para arquivos .ino e .c que se referem a
+programas para os microcontroladores ESP32 (e, no futuro, também incluiremos
+para STM32). Por favor, avalie como incluir nas minhas configurações do Emacs o
+autocomplete para ESP32 e me informe as opções possíveis.
+
+
+CLAUDE:
+=======
+Estou testando se o clang do sistema consegue entender código ESP32. Esse teste
+decide quais opções são viáveis.
+
+Resultado importante: o clang 18 não aceita o alvo xtensa, mas um truque
+passa. Agora testo o autocompletar de verdade.
+
+Avaliei o caso e há um caminho viável que reaproveita o que você já usa. Não
+mudei nada no repositório; os testes ficaram no scratchpad.
+
+O que encontrei na máquina
+
+- O core esp32:esp32 3.3.12 está instalado, com os compiladores da Espressif:
+  esp-x32 para os chips Xtensa e esp-rv32 para os RISC-V. Ele traz também os
+  cabeçalhos do ESP-IDF 5.5 (FreeRTOS, driver/gpio.h, esp_wifi.h etc.).
+
+- O ESP-IDF "puro" e o PlatformIO não estão instalados. Não há ~/esp,
+  ~/.espressif nem pio.
+
+- Os seus projetos ESP32 (randomnerdtutorials, cofre-IoT) são todos .ino, e não
+  há nenhum .c. Os Makefiles do curso_esp já dizem a placa: PLACA :=
+  "esp32:esp32:lilygo_t_display".
+
+- O problema principal: o clang 18 do sistema não aceita o alvo xtensa. O
+  backend existe no LLVM, mas o front-end recusa (unknown target triple). ESP32,
+  ESP32-S2 e ESP32-S3 são Xtensa. Já C3, C5, C6, H2 e P4 são RISC-V, que o clang
+  suporta normalmente.
+
+O teste que fiz
+
+1. O arduino-cli compile --only-compilation-database gera, em cerca de 5 s e sem
+   compilar nada, o compile_commands.json com os argumentos exatos da placa: uns
+   700, entre includes, defines e flags.
+
+2. Passei esses argumentos ao clang com --target=riscv32 e -D__XTENSA__, usando
+   os cabeçalhos do próprio gcc da Espressif e removendo as flags que só o gcc
+   conhece.
+
+3. O autocompletar funcionou. WiFi. trouxe begin, localIP, softAP e setHostname,
+   e digitalW trouxe digitalWrite. Cada pedido levou uns 0,6 s.
+
+4. O clang deu 6 erros em asm inline do FreeRTOS. Eles não atrapalham o
+   autocompletar, que lê só a saída padrão.
+
+Opções
+
+A) Estender o company-clang (o mesmo esquema do Arduino e do AVR)
+
+A placa passa a ser identificada pelo FQBN (por exemplo esp32:esp32:esp32), e os
+argumentos podem vir de dois lugares:
+
+- A1: ler direto os arquivos do core (esp32-libs/*/flags/* e boards.txt). É
+  instantâneo, mas depende do formato interno do core e pode quebrar numa
+  atualização.
+
+- A2: pedir os argumentos ao arduino-cli --only-compilation-database, uma vez
+  por placa, e guardar em cache. São uns 5 s na primeira vez, com exatamente o
+  que a compilação real usa. É a minha recomendação.
+
+Detalhes do A:
+
+- Para os chips Xtensa, usa o truque riscv32 com -D__XTENSA__. Para os RISC-V, o
+  alvo é o nativo.
+
+- A placa viria do PLACA do Makefile, se existir, ou do C-c b. O core ESP32 tem
+  408 placas, então a lista do C-c b sairia do arduino-cli board listall em vez
+  de uma tabela fixa.
+
+- Para o STM32, o clang suporta ARM nativamente (--target=arm-none-eabi), sem
+  truque nenhum. O mesmo mecanismo serviria para o stm32duino.
+
+B) LSP: clangd via eglot, que já vem no Emacs 31
+
+- Você ganha erros em tempo real, ir para a definição e documentação.
+
+- O problema do Xtensa continua: cada projeto precisaria de um .clangd com o
+  mesmo truque e de um compile_commands.json na pasta do sketch. Esses arquivos
+  acabariam nos seus repositórios.
+
+- Seria um segundo mecanismo, diferente do que o Arduino e o AVR usam hoje.
+
+C) arduino-language-server (oficial, por cima do clangd)
+
+Tem as mesmas limitações da B e mais um programa para instalar e manter. Não
+recomendo.
+
+D) Instalar o esp-clang (o LLVM da Espressif, que aceita Xtensa)
+
+- Elimina o truque, mas é um download grande, fora do PATH, e precisaria ser
+  instalado em todas as máquinas.
+
+- Daria para fazer depois, combinado com a A ou a B.
+
+Comparação:
+
+Opção  Esforço  Encaixa no estilo  Robustez  Serve p/ STM32  Extra
+-----  -------  -----------------  --------  --------------  -----------------
+A1     médio    sim                baixa     sim             nenhum
+A2     médio    sim                alta      sim             cache por placa
+B      alto     não (LSP)          média     sim             arquivos no proj.
+C      alto     não                média     sim             outro programa
+D      alto     -                  alta      -               instalar toolchain
+
+Minha recomendação
+
+A opção A2, num arquivo novo, config/esp32.el, seguindo o mesmo modelo do
+avr.el.
+
+Ela também abre uma possibilidade: o mesmo mecanismo por FQBN poderia, no
+futuro, substituir a tabela fixa arduino-placas do AVR. Isso fica para depois, e
+só se você quiser.
+
+Preciso de duas respostas suas antes de implementar
+
+1. Arquivos .c para ESP32: você quer dizer código ESP-IDF puro, sem Arduino
+(app_main, FreeRTOS, driver/gpio.h), compilado com idf.py? O ESP-IDF não está
+instalado, mas dá para usar os cabeçalhos do IDF que vêm no core do
+Arduino. Nesse caso, como o Emacs reconheceria um .c de ESP32? Algumas
+possibilidades:
+   - um #include de freertos/, esp_ ou driver/;
+   - um CMakeLists.txt com idf_component_register;
+   - um Makefile com PLACA esp32:....
+
+2. Escolha da placa nos .ino: posso usar esta ordem?
+   a. C-c b;
+   b. o PLACA do Makefile da pasta;
+   c. o padrão, Arduino Uno.
+
+   Nesse esquema, o C-c b mostraria as placas AVR e ESP32 juntas.
+
+
+ABRANTES:
+=========
+Vamos de A2; a ordem da placa pode ser essa. Para a pergunta 1, implemente o
+reconhecimento de .c de ESP32 com include de freertos, esp_ ou driver, também
+com a possibilidade de Makefile com PLACA esp32 e também de comentário no código
+dizendo a placa.
+
+
+CLAUDE:
+=======
+Agora estou preparando a implementação: falta testar o mesmo mecanismo com uma
+placa RISC-V (ESP32-C3) e com uma AVR.
+
+Os testes passaram; a seguir escrevo o código em três partes: o motor por FQBN,
+os ajustes no arduino.el e o reconhecimento de .c do ESP32.
+
+Agora o arduino.el: a placa passa a ser por buffer e é resolvida nesta ordem:
+C-c b > comentário > Makefile > padrão.
+
+Agora o config/esp32.el, que cuida dos .c/.h do ESP32 (ESP-IDF).
+
+Os arquivos estão escritos. Agora testo tudo em batch, com vários cenários.
+
+Quase tudo passou. O C3 deu 0 candidatos só porque o arquivo de teste não
+incluía o esp_system.h. Corrijo o teste e confiro também o cache em disco.
+
+Agora testo a mode line no Emacs real (modo terminal), como manda o CLAUDE.md.
+
+Testo ainda um projeto real seu: curso_esp/codigos/blink, que tem Makefile com
+PLACA := esp32:esp32:lilygo_t_display.
+
+Tudo funciona. Por fim, atualizo o CLAUDE.md e o TODO.md.
+
+Agora o TODO.md:
+
+A configuração inteira carrega sem erros. Atualizo a memória de status do
+projeto.
+
+O autocompletar para ESP32 está implementado, tanto nos .ino quanto nos .c/.h de
+ESP-IDF, e passou em todos os cenários que testei. Nada foi commitado.
+
+Como indicar a placa
+
+Nos .ino, nesta ordem:
+1. C-c b;
+2. um comentário no código: // placa: esp32:esp32:esp32;
+3. o PLACA do Makefile da pasta;
+4. o padrão, Arduino Uno.
+
+Nos .c/.h de ESP32, o arquivo é reconhecido assim:
+- um comentário placa: esp32:... ou um Makefile com PLACA de ESP32. Esses dois
+  têm prioridade sobre o AVR-C;
+- um #include de freertos/, esp_ ou driver/. Isso só vale se o arquivo não for
+  AVR-C;
+- sem comentário, Makefile ou C-c b, a placa é a esp32:esp32:esp32.
+
+O C-c b lista as placas AVR da tabela e todas as placas do arduino-cli, no
+formato "Nome [fqbn]". Também aceita um FQBN digitado com opções, como
+esp32:esp32:esp32s3:PSRAM=opi. A mode line mostra o nome da placa, com " ..."
+enquanto prepara.
+
+Como funciona
+
+- Primeira vez: na primeira vez que uma placa é usada numa máquina, o
+  arduino-cli leva de 2 a 5 s, em segundo plano, para dar os argumentos. Depois
+  eles ficam em ~/.cache/emacs-placas/, fora do repositório. Quando o core é
+  atualizado, o cache é refeito sozinho.
+
+- Truque para o Xtensa: como o clang 18 não aceita Xtensa, nos chips ESP32, S2 e
+  S3 ele finge ser RISC-V de 32 bits, com as macros do Xtensa definidas. Os
+  chips C3, C6 etc. já são RISC-V e não precisam do truque.
+
+- Sem ESP-IDF instalado: os cabeçalhos do ESP-IDF vêm do core esp32 que você já
+  tem.
+
+Arquivos
+
+- config/placas.el (novo): o mecanismo genérico por FQBN. Já trata
+  arm-none-eabi, o que prepara o terreno para o STM32.
+- config/esp32.el (novo): o reconhecimento dos .c/.h de ESP32.
+- config/arduino.el: a placa passou a ser por buffer.
+- config/avr.el: o C-c b agora também trata o ESP32.
+- dot_emacs: carrega os dois arquivos novos.
+- CLAUDE.md e TODO.md: atualizados.
+
+Testes
+
+Todos em batch com a configuração completa, mais a mode line no Emacs real em
+modo terminal:
+
+Arquivo                       Placa (origem)               Completou
+----------------------------  ---------------------------  ---------------
+.ino sem indicação            Arduino Uno (padrão)         digitalWrite
+.ino com comentário           ESP32 Dev Module (coment.)   membros de WiFi
+.c com freertos/driver        ESP32 Dev Module (padrão)    gpio_set_level
+.c, Makefile esp32c3          ESP32C3 Dev Module (Makef.)  esp_restart
+.c avr/io.h + comentário S3   ESP32S3 Dev Module (coment.) esp_restart
+.c com avr/io.h               AVR atmega328p (sem mudar)   PORTD...
+.ino, Makefile arduino:mega   Arduino Mega (Makefile)      Serial3.begin
+.c comum                      nenhuma                      printf
+
+Também conferi três outras coisas:
+- num .c comum, incluir esp_log.h e salvar ativa o ESP32; remover e salvar
+  desativa;
+- o seu curso_esp/codigos/blink, que tem Makefile com PLACA lilygo_t_display,
+  foi reconhecido. Ali conferi só a detecção da placa, não os candidatos;
+- a configuração inteira carrega sem erros.
+
+Atenção a três pontos
+
+1. Mudança de comportamento: o C-c b num .ino agora vale só para aquele
+   buffer. Antes valia para todos. Fora de um .ino, ele muda a placa padrão.
+
+2. Seis erros no clang: nos chips Xtensa, o clang aponta 6 erros em asm do
+   FreeRTOS. Eles não atrapalham o autocompletar. Se um dia você ligar o
+   flycheck com clang nesses arquivos, eles vão aparecer.
+
+3. Caminho do arduino-cli: o arduino-cli só entra no PATH pelo .bashrc, que o
+   Emacs aberto pelo atalho não lê. Por isso deixei /opt/arduino-cli/arduino-cli
+   como alternativa e anotei no TODO, junto com os outros caminhos em /opt.
+
+Também anotei no TODO o STM32 como próximo passo, os .cpp de ESP32 fora de .ino,
+que ainda não são reconhecidos, e a ideia de usar o placas.el também para as
+placas AVR.
+
+Mensagem de commit sugerida
+
+Adiciona autocompletar para ESP32 (.ino e C do ESP-IDF)
+
+Novo config/placas.el: obtém os argumentos do clang de qualquer placa
+do arduino-cli (por FQBN) com --only-compilation-database, em segundo
+plano, com cache em ~/.cache/emacs-placas/. Filtra as opções do gcc,
+usa os includes do sistema do gcc da placa e, como o clang 18 não
+aceita Xtensa, usa --target=riscv32 com as macros __XTENSA__ para
+ESP32/S2/S3.
+
+Novo config/esp32.el: .c/.h são C do ESP32 se tiverem comentário
+"placa: esp32:...", Makefile com PLACA esp32 (ambos vencem o AVR-C)
+ou #include de freertos/, esp_ ou driver/.
+
+arduino.el: placa por buffer (C-c b > comentário > PLACA do Makefile
+> Uno); FQBNs fora da tabela AVR usam o placas.el. avr.el: C-c b
+também escolhe a placa ESP32. CLAUDE.md e TODO.md atualizados.
+
+
+ABRANTES:
+=========
