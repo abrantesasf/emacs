@@ -4,8 +4,8 @@
 
 ;; Author: Vincent Zhang <seagle0128@gmail.com>
 ;; Homepage: https://github.com/seagle0128/doom-modeline
-;; Package-Version: 20261125.429
-;; Package-Revision: f7c6db673969
+;; Package-Version: 20261201.205
+;; Package-Revision: b96b28c58c75
 ;; Package-Requires: ((emacs "25.1") (compat "30.1.0.0") (nerd-icons "0.1.0") (shrink-path "0.3.1") (timeout "2.1.6"))
 ;; Keywords: faces mode-line
 

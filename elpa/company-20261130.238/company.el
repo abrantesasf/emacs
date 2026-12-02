@@ -5,8 +5,8 @@
 ;; Author: Nikolaj Schumacher
 ;; Maintainer: Dmitry Gutov <dmitry@gutov.dev>
 ;; URL: http://company-mode.github.io/
-;; Package-Version: 20261127.2210
-;; Package-Revision: 0ad4a43c43ce
+;; Package-Version: 20261130.238
+;; Package-Revision: c3acb31650ad
 ;; Keywords: abbrev, convenience, matching
 ;; Package-Requires: ((emacs "26.1") (posframe "1.5.1"))
 
@@ -2543,6 +2543,7 @@ For more details see `company-insertion-on-trigger' and
       (company-update-candidates c)
       c)
      ((and (characterp last-command-event)
+           (not (event-modifiers last-command-event))
            (company-insertion-on-trigger-p (string last-command-event)))
       ;; Insertion on trigger.
       (save-excursion
