@@ -60,6 +60,14 @@ o item para o histórico, no fim do arquivo.
 
 ## Histórico
 
+### 2026-12-03
+
+- [x] `config/imprimir_pdf.el` (`C-c p`): PostScript gerado em A4
+      (`ps-paper-type` padrão era Carta e o `ps2pdf` convertia para A4,
+      deixando a margem direita quase zero); PDF agora é `arq.ext.pdf`
+      (mantém a extensão); versão em preto e branco com `C-c P` ou
+      `C-u C-c p` (sem cores, cabeçalho sem fundo cinza). Testado em batch.
+
 ### 2026-11-30 (ESP32)
 
 - [x] Diretório `historico/` criado pelo usuário: a transcrição de cada
