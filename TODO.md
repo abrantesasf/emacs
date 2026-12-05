@@ -67,7 +67,10 @@ o item para o histórico, no fim do arquivo.
       `historico/`, com timestamp ISO 8601 (`2026-12-05T00:47:11-03:00`)
       e sublinhado de `=` do mesmo comprimento. Feito em Elisp, e não com
       yasnippet, para valer em todos os modos e calcular o sublinhado.
-      Testado em batch (nenhum modo usado ocupa essas teclas).
+      Testado em batch (nenhum modo usado ocupa essas teclas) e pelo
+      usuário no Emacs em uso (commit `ffc86599`).
+- [x] Sessão de 04-05/12 começou com a revisão do estado do projeto:
+      nenhuma pendência bloqueante; todas as do topo são opcionais.
 
 ### 2026-12-03
 
