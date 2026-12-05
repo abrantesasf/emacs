@@ -1,0 +1,175 @@
+Histórico de trabalho de: 2026-12-04
+====================================
+
+
+ABRANTES (2026-12-04 12:37:43):
+===============================
+Leia todos os documentos de contexto, status, históricos, TODO e memórias
+internas desse projeto. Resuma a situação do projeto e indique se há pendências
+bloqueantes.
+
+
+CLAUDE:
+=======
+Vou atualizar a memória de status, que não registra o trabalho de 03/12.
+
+Li o CLAUDE.md, o TODO.md, as cinco memórias, os dois arquivos de historico/ e o
+git log. Não há nenhuma pendência bloqueante. O repositório está limpo; só o seu
+historico/20261204.txt ainda não está no git.
+
+Situação
+
+O último commit é o 24e808a1, de 03/12:
+
+Data     Trabalho                                         Commit
+-------  -----------------------------------------------  --------
+29/11    CLAUDE.md/TODO.md; pacotes sincronizados;        8c637e2c
+         autocompletar Arduino nos .ino
+30/11    Autocompletar AVR-C puro (avr.el)                51460e2d
+30/11    HOME fixo removido (emacs.desktop, dot_vimrc)    23e92a55
+30/11    Autocompletar ESP32 (placas.el + esp32.el)       048ebeae
+30/11    Documentação do ESP32 e do historico/            85262cf7
+02/12    Atualização automática dos pacotes (company)     41cdb00c
+03/12    C-c p em A4 (margem direita corrigida),          24e808a1
+         PDF arq.ext.pdf, versão P&B com C-c P
+
+- Todos os arquivos de config/ passaram no teste de parênteses (check-parens).
+- Não carreguei a configuração inteira em batch, porque isso pode instalar ou
+  atualizar pacotes pela rede.
+- A atualização do company de 02/12 não alterou o company-clang.el, que é o
+  backend do autocompletar do Arduino, do AVR e do ESP32. 
+
+Pendências abertas (todas opcionais)
+
+Área       Pendência
+---------  ---------------------------------------------------------
+STM32      Próximo passo que você indicou: instalar o stm32duino e
+           testar (o placas.el já trata arm-none-eabi); detectar .c
+           de HAL/CubeMX
+Portab.    Caminhos fixos em /opt (mit-scheme, sbcl, cmucl, emacs,
+           arduino-cli); avaliar trocar por executable-find
+Placas     Lembrar entre sessões a placa / o MCU do C-c b
+Placas     Tabela arduino-placas do AVR trocada pelo placas.el (FQBN)
+ESP32      .cpp/.hpp fora de .ino não são detectados
+AVR-C      Procurar o Makefile também nas pastas acima (ex.: src/)
+AVR-C      Toolchain da Microchip em ~/x-tools não é usado
+Pacotes    company-arduino, irony, company-irony e company-c-headers
+           instalados, mas sem uso
+
+Observações
+
+- Memória atualizada: a memória de status não citava a sessão de
+  03/12. Acrescentei o C-c p (commit 24e808a1).
+- Sem transcrição de 03/12: só há 20261130.txt e 20261204.txt. Se quiser o
+  registro do C-c p, por enquanto ele está apenas no TODO.md e no commit.
+- Data e hora do registro de hoje: o 20261204.txt está com "2026-12-04 12:37",
+  mas o arquivo foi salvo às 00:37 de 05/12. Talvez valha ajustar o nome do
+  arquivo ou a hora.
+- Commit automático: o historico/20261204.txt vai entrar no commit
+  "Atualizações" do emacs.sh quando você fechar o Emacs. Os arquivos temporários
+  do Emacs (#...# e .#...) já estão no .gitignore.
+
+Não alterei nada no repositório, então não há commit a sugerir. Quer começar
+pelo STM32?
+
+
+ABRANTES (2026-12-05T00:50:15-03:00)
+====================================
+A única coisa que eu gostaria de fazer hoje é criar dois comandos que
+acrescentam texto aos documentos do Emacs, quaisquer que sejam esses documentos
+de texto. Eu gostaria de comandos que acrescentassem dois blocos de texto
+diferentes (com teclas de atalho específicas para cada um desses comandos):
+
+Primeiro Bloco de Texto: o comando deve escrever o seguinte:
+
+ABRANTES (AAAA-MM-DDTHH:mm:ss±HH:mm)
+====================================
+
+Segundo Bloco de Texto: o comando deve escrever o seguinte
+
+CLAUDE (AAAA-MM-DDTHH:mm:ss±HH:mm)
+==================================
+
+Note que logo após o nome ABRANTES ou o nome CLAUDE deve aparecer o timestamp
+atual, no formato da ISO 8601.
+
+Você poderia criar um arquivo de configuração para esses acréscimos de texto e
+colocar em config/ seguindo o padrão dos outros arquivos? Ou é possível usar
+packages que já existem, como o Yasnippet, para isso?
+
+
+CLAUDE (2026-12-05T00:50:32-03:00)
+==================================
+Vou criar um arquivo próprio em config/. É mais simples que o yasnippet para
+este caso: funciona em qualquer modo, e o sublinhado sai com o comprimento certo
+calculado na hora.
+
+Agora testo em batch: os parênteses, o texto inserido e se algum modo usado no
+dia a dia ocupa C-c a ou C-c c.
+
+Funciona. Por fim, carrego a configuração completa para confirmar que nada
+quebrou.
+
+A configuração completa carrega sem erros. Registro a mudança no TODO.md e no
+CLAUDE.md.
+
+Criei o config/historico.el, seguindo o padrão dos outros arquivos, e o
+dot_emacs passa a carregá-lo logo depois do templates.el. Nada foi commitado.
+
+Atalho   Comando              Insere
+-------  -------------------  ------------------------------------
+C-c a    historico-abrantes   ABRANTES (2026-12-05T00:47:29-03:00)
+                              ====================================
+C-c c    historico-claude     CLAUDE (2026-12-05T00:47:29-03:00)
+                              ==================================
+
+- O timestamp segue a ISO 8601 com o fuso, como -03:00.
+- O sublinhado tem sempre o mesmo comprimento do título.
+- Se o cursor estiver no meio de uma linha, o cabeçalho começa na linha
+  seguinte. Depois de inserir, o cursor fica logo abaixo do sublinhado, pronto
+  para o texto, como nas suas transcrições.
+
+Por que não usei o yasnippet: daria para fazer, com um snippet em
+snippets/fundamental-mode/, que vale em todos os modos. Mas o tamanho do
+sublinhado teria de ser calculado em Elisp dentro do snippet, e os atalhos
+dependeriam do yas-minor-mode estar ligado no buffer. Com duas funções curtas e
+global-set-key, como no C-c d e no C-c p, fica mais simples e funciona em
+qualquer buffer.
+
+Testes:
+
+- Os parênteses estão balanceados.
+- Testei em batch, com o cursor no meio de uma linha, e o resultado é o mostrado
+  acima.
+- Nenhum dos modos que você usa ocupa C-c a ou C-c c: texto, fundamental, Elisp,
+  C, C++, Org, Markdown, LaTeX (AUCTeX), Python, shell e Makefile. 
+- A configuração completa carrega sem erros.
+
+Para usar já, sem reiniciar o Emacs:
+M-x load-file RET ~/.emacs.d/config/historico.el.
+
+Também anotei a mudança no TODO.md, com a data de hoje, e no CLAUDE.md, na seção
+do historico/.
+
+Mensagem de commit sugerida:
+
+Adiciona C-c a e C-c c para os cabeçalhos do histórico com o Claude
+
+Novo config/historico.el: insere em qualquer buffer os cabeçalhos
+"ABRANTES (...)" (C-c a) e "CLAUDE (...)" (C-c c), com o timestamp
+atual em ISO 8601 (AAAA-MM-DDTHH:mm:ss±HH:mm) e sublinhado de "=" do
+mesmo comprimento. Feito em Elisp, e não com yasnippet, para valer
+em todos os modos e calcular o sublinhado. Carregado pelo dot_emacs.
+TODO.md e CLAUDE.md atualizados.
+
+O historico/20261204.txt não está no commit sugerido. Se ficar de fora, o
+emacs.sh vai commitá-lo quando você fechar o Emacs.
+
+
+ABRANTES (2026-12-05T00:50:49-03:00)
+====================================
+Fiz o commit e o push. Teste e funcionou. Vamos encerrar o trabalho por
+hoje. Atualize todos os documentos de contexto, histórico, TODO, status e
+memórias internas do projeto. Sugira a mensagem final de commit após a
+atualização dos documentos. Boa noite!
+

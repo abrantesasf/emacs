@@ -52,6 +52,9 @@
 ;; Templates do yasnippet
 (load "templates.el")
 
+;; Cabeçalhos do histórico com o Claude (C-c a e C-c c)
+(load "historico.el")
+
 ;; Carrega corretor ortográfico
 (load "aspell.el")
 

@@ -60,6 +60,15 @@ o item para o histórico, no fim do arquivo.
 
 ## Histórico
 
+### 2026-12-05
+
+- [x] `config/historico.el`: `C-c a` e `C-c c` inserem, em qualquer
+      buffer, os cabeçalhos `ABRANTES (...)` e `CLAUDE (...)` do
+      `historico/`, com timestamp ISO 8601 (`2026-12-05T00:47:11-03:00`)
+      e sublinhado de `=` do mesmo comprimento. Feito em Elisp, e não com
+      yasnippet, para valer em todos os modos e calcular o sublinhado.
+      Testado em batch (nenhum modo usado ocupa essas teclas).
+
 ### 2026-12-03
 
 - [x] `config/imprimir_pdf.el` (`C-c p`): PostScript gerado em A4
