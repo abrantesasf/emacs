@@ -5,8 +5,8 @@
 ;; Author: Lars Andersen <expez@expez.com>
 ;; URL: https://www.github.com/expez/company-quickhelp
 ;; Keywords: company popup documentation quickhelp
-;; Package-Version: 20261128.411
-;; Package-Revision: bb4c3284440a
+;; Package-Version: 20261202.2105
+;; Package-Revision: 0b438f27d1e2
 ;; Package-Requires: ((emacs "24.3") (company "1.1.0") (pos-tip "0.4.6"))
 
 ;; This file is not part of GNU Emacs.
@@ -175,7 +175,7 @@ currently active `company' completion candidate."
 
 (defun company-quickhelp--popup-geometry ()
   (let ((ovl company-pseudo-tooltip-overlay)
-        (frame company-childframe--frame))
+        (frame (bound-and-true-p company-childframe--frame)))
     (if ovl
         (let ((width (* (frame-char-width)
                         (overlay-get ovl 'company-width)))

@@ -4,8 +4,8 @@
 
 ;; Author: Vincent Zhang <seagle0128@gmail.com>
 ;; Homepage: https://github.com/seagle0128/doom-modeline
-;; Package-Version: 20261201.205
-;; Package-Revision: b96b28c58c75
+;; Package-Version: 20261204.811
+;; Package-Revision: ef6a1e608b6e
 ;; Package-Requires: ((emacs "25.1") (compat "30.1.0.0") (nerd-icons "0.1.0") (shrink-path "0.3.1") (timeout "2.1.6"))
 ;; Keywords: faces mode-line
 
@@ -129,7 +129,7 @@
   '(compilation objed-state misc-info battery debug minor-modes input-method indent-info buffer-encoding major-mode time))
 
 (doom-modeline-def-modeline 'pdf
-  '(bar window-number modals matches buffer-info pdf-pages reader-pages)
+  '(bar window-number modals matches buffer-info reader-pages)
   '(compilation misc-info major-mode process vcs time))
 
 (doom-modeline-def-modeline 'org-src
@@ -185,6 +185,7 @@ If DEFAULT is non-nil, set the default mode-line for all buffers."
     (dashboard-mode       . dashboard)
     (Info-mode            . info)
     (image-mode           . media)
+    (emureader-mode       . pdf)
     (pdf-view-mode        . pdf)
     (reader-mode          . pdf)
     (org-src-mode         . org-src)

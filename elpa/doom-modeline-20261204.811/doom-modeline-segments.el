@@ -67,6 +67,7 @@
 (defvar eglot-menu)
 (defvar eglot-menu-string)
 (defvar eglot-server-menu)
+(defvar emureader-current-doc-pagecount)
 (defvar erc-modified-channels-alist)
 (defvar evil-ex-active-highlights-alist)
 (defvar evil-ex-argument)
@@ -158,6 +159,7 @@
 (declare-function eglot-current-server "eglot")
 (declare-function eglot-managed-p "eglot")
 (declare-function eglot-project-nickname "eglot" t t)
+(declare-function emureader-current-doc-pagenumber "ext:emureader")
 (declare-function erc-switch-to-buffer "erc")
 (declare-function erc-track-switch-buffer "erc-track")
 (declare-function evil-delimited-arguments "ext:evil-common")
@@ -790,27 +792,27 @@ Show an indicator if the depth goes higher than 1."
 mouse-1: Display minor modes menu"
              local-map ,minions-mode-line-minor-modes-map)
             ,sep)
-        `((:propertize ("" ,(if (boundp 'mode-line-minor-modes)
-                                mode-line-minor-modes
-                              minor-mode-alist))
-           face ,face
-           mouse-face ,mouse-face
-           help-echo ,help-echo
-           local-map ,mode-line-minor-mode-keymap)
-          ,sep)))))
+        (if (boundp 'mode-line-minor-modes)
+            (let ((modes (format-mode-line mode-line-minor-modes)))
+              (add-face-text-property 0 (length modes) face t modes)
+              (list modes sep))
+          `((:propertize ("" minor-mode-alist)
+             face ,face
+             mouse-face ,mouse-face
+             help-echo ,help-echo
+             local-map ,mode-line-minor-mode-keymap)
+            ,sep))))))
 
 
 ;;
 ;; VCS
 ;;
 
-(defun doom-modeline-vcs-icon (icon &optional unicode text face icon-set)
+(defun doom-modeline-vcs-icon (icon &optional unicode text face)
   "Displays the vcs ICON with FACE and VOFFSET.
 
-UNICODE and TEXT are fallbacks.
-ICON-SET is the nerd-icons set ICON belongs to, `devicon' by default."
-  (doom-modeline-icon (or icon-set 'devicon) (and doom-modeline-vcs-icon icon)
-                      unicode text :face face))
+UNICODE and TEXT are fallbacks."
+  (doom-modeline-icon 'devicon (and doom-modeline-vcs-icon icon) unicode text :face face))
 
 (defvar-local doom-modeline--in-git-worktree-p nil)
 (defun doom-modeline--in-git-worktree-p ()
@@ -844,7 +846,8 @@ ICON-SET is the nerd-icons set ICON belongs to, `devicon' by default."
                        ((eq state 'needs-update)
                         (doom-modeline-vcs-icon "nf-dev-git_pull_request" "⬇" "!" 'doom-modeline-warning))
                        ((memq state '(removed conflict unregistered))
-                        (doom-modeline-icon 'octicon "nf-oct-alert" "⚠" "!" :face 'doom-modeline-urgent))
+                        (doom-modeline-icon 'octicon (and doom-modeline-vcs-icon "nf-oct-alert")
+                                            "⚠" "!" :face 'doom-modeline-urgent))
                        (t (doom-modeline-vcs-icon "nf-dev-git_branch" "" "@" 'doom-modeline-info))))
            (str (or (and vc-display-status
                          (functionp doom-modeline-vcs-display-function)
@@ -910,9 +913,9 @@ ICON-SET is the nerd-icons set ICON belongs to, `devicon' by default."
       (let ((sep (doom-modeline-spc))
             (vsep (doom-modeline-vspc))
             (worktree-indicator (when doom-modeline--in-git-worktree-p
-                                  (doom-modeline-vcs-icon "nf-cod-worktree" "⑆" "WT"
-                                                          'doom-modeline-warning
-                                                          'codicon))))
+                                  (doom-modeline-icon
+                                   'octicon (and doom-modeline-vcs-icon "nf-cod-worktree")
+                                   "⑆" "WT" :face 'doom-modeline-warning))))
         (concat sep
                 (propertize (concat
                              (doom-modeline-display-icon .icon)
@@ -3142,27 +3145,20 @@ mouse-1: Toggle Debug on Quit"
 
 
 ;;
-;; PDF pages
+;; Reader Pages
 ;;
 
+;; PDF
 (defvar-local doom-modeline--pdf-pages nil)
 (defun doom-modeline-update-pdf-pages ()
   "Update PDF pages."
   (setq doom-modeline--pdf-pages
-        (format "  P%d/%d "
+        (format "  P%d/P%d "
                 (or (eval `(pdf-view-current-page)) 0)
                 (pdf-cache-number-of-pages))))
 (add-hook 'pdf-view-after-change-page-hook #'doom-modeline-update-pdf-pages)
 
-(doom-modeline-def-segment pdf-pages
-  "Display PDF pages."
-  doom-modeline--pdf-pages)
-
-
-;;
-;; Reader Pages
-;;
-
+;; Emacs reader
 (defvar-local doom-modeline--reader-pages nil)
 (defun doom-modeline-update-reader-pages ()
   "Update Emacs Reader document pages."
@@ -3172,11 +3168,38 @@ mouse-1: Toggle Debug on Quit"
                 (or reader-current-doc-pagecount 0))))
 
 (add-hook 'reader-mode-hook
-          (lambda () (add-hook 'post-command-hook #'doom-modeline-update-reader-pages nil t)))
+          (lambda ()
+            (doom-modeline-update-reader-pages)
+            (add-hook 'post-command-hook
+                      #'doom-modeline-update-reader-pages nil t)))
 
+;; PDF pages (`pdf-view-mode'), Emacs Reader pages (`reader-mode') and
+;; EMuReader pages (`emureader-mode') share one segment.  Each backend's
+;; own cache is read; `cond' dispatches on buffer mode or variable.
+;;
+;; EMuReader applies page changes on its own asynchronous command queue
+;; and forces redisplay itself, so no `post-command-hook' cache can stay
+;; fresh.  Its page number is tracked per window, and Emacs temporarily
+;; selects the window being redisplayed when evaluating mode-line `:eval'
+;; forms, so read EMuReader's own per-window cache at render time.
+;; `emureader-current-doc-pagenumber' only reads a window parameter; no
+;; expensive work happens on the redisplay path.
 (doom-modeline-def-segment reader-pages
-  "Display Emacs Reader document pages."
-  doom-modeline--reader-pages)
+  "Display document page number for PDF, Emacs Reader or EMuReader."
+  (cond
+   ;; EMuReader
+   ((derived-mode-p 'emureader-mode)
+    (when (and (bound-and-true-p emureader-current-doc-pagecount)
+               (fboundp 'emureader-current-doc-pagenumber))
+      (format "  P%d/P%d "
+              (or (emureader-current-doc-pagenumber) 0)
+              emureader-current-doc-pagecount)))
+   ;; Emacs Reader
+   ((derived-mode-p 'reader-mode)
+    doom-modeline--reader-pages)
+   ;; PDF
+   ((derived-mode-p 'pdf-view-mode)
+    doom-modeline--pdf-pages)))
 
 ;;
 ;; `mu4e' notifications
