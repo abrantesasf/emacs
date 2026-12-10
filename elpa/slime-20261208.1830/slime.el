@@ -3,8 +3,8 @@
 ;; URL: https://github.com/slime/slime
 ;; Package-Requires: ((emacs "24.3") (macrostep "0.9"))
 ;; Keywords: languages, lisp, slime
-;; Package-Version: 20261124.1423
-;; Package-Revision: 77e704daee09
+;; Package-Version: 20261208.1830
+;; Package-Revision: 6234c9d378f4
 
 ;;;; License and Commentary
 
@@ -2383,7 +2383,7 @@ Debugged requests are ignored."
              (slime-check-rpc-allowed fn)
              (apply fn args)))
           ((:ed-rpc thread tag fn-name &rest args)
-           (slime-rpc-from-lisp thread tag (intern-soft fn-name) args))
+           (slime-rpc-from-lisp thread tag (intern-soft fn-name) fn-name args))
           ((:emacs-return thread tag value)
            (slime-send `(:emacs-return ,thread ,tag ,value)))
           ((:ed what)
@@ -4052,10 +4052,18 @@ The result is a (possibly empty) list of definitions."
     (error "Lisp tried to RPC `%s', but it wasn't defined via `defslimefun'."
            fn)))
 
-(defun slime-rpc-from-lisp (thread tag fn args)
-  (if (not (slime-rpc-allowed-p fn))
-      (slime-dispatch-event '(:ed-rpc-forbidden ,thread ,tag ,fn))
-    (apply #'slime--funcall-and-dispatch-result thread tag fn args)))
+(defun slime-rpc-from-lisp (thread tag fnsymbol fnname args)
+  "Calls the function in fnsymbol and returns the result to Lisp.
+
+   If the symbol isn't found or is not allowed to be called we report that
+   it's forbidden.  The not-found == forbidden case is to avoid leaking
+   information to a hostile Lisp."
+  (if (or (null fnsymbol)
+          (not (slime-rpc-allowed-p fnsymbol)))
+      (slime-dispatch-event `(:emacs-return
+                              ,thread ,tag
+                              (:ed-rpc-forbidden ,(upcase fnname))))
+    (apply #'slime--funcall-and-dispatch-result thread tag fnsymbol args)))
 
 
 ;;;; `ED'
@@ -4105,12 +4113,13 @@ the display stuff that we neither need nor want."
   (forward-line (1- line-number)))
 
 (defun slime-y-or-n-p (thread tag question)
-  (slime-dispatch-event `(:emacs-return ,thread ,tag ,(y-or-n-p question))))
+  (slime-dispatch-event `(:emacs-return ,thread ,tag
+                          ,(condition-case nil (y-or-n-p question) (t nil)))))
 
 (defun slime-read-from-minibuffer-for-swank (thread tag prompt initial-value)
   (let ((answer (condition-case nil
                     (slime-read-from-minibuffer prompt initial-value)
-                  (quit nil))))
+                  (t nil))))
     (slime-dispatch-event `(:emacs-return ,thread ,tag ,answer))))
 
 ;;;; Interactive evaluation.
