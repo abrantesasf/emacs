@@ -1,0 +1,2 @@
+;; Generated package description from auctex.el  -*- mode: lisp-data; no-byte-compile: t; lexical-binding:t -*-
+(define-package "auctex" "14.2.1" "Integrated environment for *TeX*" '((emacs "28.1")) :commit "ec9e1a549cfedfad2e94047dbc90f24e2097d96a" :maintainer '(nil . "auctex-devel@gnu.org") :keywords '("tex" "latex" "texinfo" "context" "doctex" "preview-latex") :url "https://www.gnu.org/software/auctex/")
