@@ -248,7 +248,7 @@ It respects option `doom-modeline-icon'."
   :type 'boolean
   :group 'doom-modeline)
 
-(defcustom doom-modeline-time-live-icon t
+(defcustom doom-modeline-time-live-icon nil
   "Whether display the live icons of time.
 
 It respects option `doom-modeline-icon' and option `doom-modeline-time-icon'."
@@ -692,6 +692,31 @@ Non-nil to display in the mode-line."
   :type 'boolean
   :group 'doom-modeline)
 
+(defcustom doom-modeline-lsp-progress t
+  "Whether to display Eglot's progress and status in the `lsp' segment.
+
+When non-nil, the `lsp' segment shows errors, pending requests,
+progress and the number of available code actions next to the LSP
+icon.  The elements are controlled by
+`doom-modeline-eglot-mode-line-format'.  Set this to nil to keep only
+the icon.  This has no effect when `doom-modeline-lsp' is nil."
+  :type 'boolean
+  :group 'doom-modeline)
+
+(defcustom doom-modeline-eglot-mode-line-format
+  '(eglot-mode-line-error
+    eglot-mode-line-pending-requests
+    eglot-mode-line-progress
+    (:eval (doom-modeline-eglot-code-actions)))
+  "Mode-line constructs rendered by the `lsp' segment for Eglot.
+
+The default follows the layout proposed in issue #762: errors,
+pending requests, progress and the number of available code actions,
+separated by \"/\".  Set this to `eglot-mode-line-format' to display
+Eglot's own elements (including the project name) instead."
+  :type 'sexp
+  :group 'doom-modeline)
+
 (defcustom doom-modeline-github nil
   "Whether display the GitHub notifications.
 
@@ -731,6 +756,38 @@ Including `evil', `overwrite', `god', `ryo' and `xah-fly-keys', etc."
 (defcustom doom-modeline-modal-modern-icon t
   "Whether display the modern icons for modals."
   :type 'boolean
+  :group 'doom-modeline)
+
+(defcustom doom-modeline-evil-icon-alist nil
+  "Overrides for evil state icons in the mode-line.
+
+Each element is (STATE . PLIST), where STATE is an evil state symbol
+such as `normal' or `insert'.  Supported PLIST keys are:
+
+  :icon    nerd-icons icon name, e.g. \"nf-md-pencil\"
+  :unicode fallback character, e.g. \"I\"
+  :set     icon set symbol passed to `doom-modeline-icon'
+           (default `mdicon'; e.g. `faicon', `codicon', `octicon')
+  :text    optional override of `evil-STATE-tag'
+
+An entry overrides the built-in icon and unicode even when
+`doom-modeline-modal-modern-icon' is nil.  States without an entry
+keep their built-in icons."
+  :type '(alist :key-type symbol
+                :value-type (plist :options ((:icon string)
+                                             (:unicode string)
+                                             (:set symbol)
+                                             (:text string))))
+  :group 'doom-modeline)
+
+(defcustom doom-modeline-evil-icon-function nil
+  "Function returning dynamic icon overrides for the current evil state.
+
+It is called with one argument, the current `evil-state', and should
+return a plist with the same keys as `doom-modeline-evil-icon-alist',
+or nil.  Its return value takes precedence over the alist.  Unlike
+advising `doom-modeline--evil', this works after byte compilation."
+  :type '(choice (const :tag "None" nil) function)
   :group 'doom-modeline)
 
 (defcustom doom-modeline-always-show-macro-register nil
@@ -2051,7 +2108,7 @@ for ordinary local paths."
             (let ((suffix (concat dir "/")))
               (if (and (>= (length shrunk) (length suffix))
                        (string= suffix (substring shrunk (- (length shrunk)
-                                                           (length suffix)))))
+                                                            (length suffix)))))
                   (substring shrunk 0 (- (length shrunk) (length suffix)))
                 shrunk)))
           dir)))

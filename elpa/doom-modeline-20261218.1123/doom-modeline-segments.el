@@ -66,6 +66,7 @@
 (defvar eglot--managed-mode)
 (defvar eglot-menu)
 (defvar eglot-menu-string)
+(defvar eglot-mode-line-format)
 (defvar eglot-server-menu)
 (defvar emureader-current-doc-pagecount)
 (defvar erc-modified-channels-alist)
@@ -2423,55 +2424,71 @@ mouse-1: Display Line and Column Mode Menu")
 ;; Modals (evil, overwrite, god, ryo and xah-fly-keys, etc.)
 ;;
 
-(defun doom-modeline--modal-icon (text face help-echo &optional icon unicode)
+(defun doom-modeline--modal-icon (text face help-echo &optional icon unicode
+                                        icon-set override)
   "Display the model icon with FACE and HELP-ECHO.
-TEXT is alternative if icon is not available."
-  (propertize (doom-modeline-icon
-               'mdicon
-               (and doom-modeline-modal-icon
-                    (or (and doom-modeline-modal-modern-icon icon)
-                        "nf-md-record"))
-               (or (and doom-modeline-modal-modern-icon unicode) "●")
-               text
-               :face (doom-modeline-face face))
-              'help-echo help-echo))
+TEXT is alternative if icon is not available.  ICON-SET defaults to
+`mdicon'.  When OVERRIDE is non-nil, ICON and UNICODE are used even if
+`doom-modeline-modal-modern-icon' is nil."
+  (let ((modern (or override doom-modeline-modal-modern-icon)))
+    (propertize (doom-modeline-icon
+                 (or icon-set 'mdicon)
+                 (and doom-modeline-modal-icon
+                      (or (and modern icon) "nf-md-record"))
+                 (or (and modern unicode) "●")
+                 text
+                 :face (doom-modeline-face face))
+                'help-echo help-echo)))
 
 (defsubst doom-modeline--evil ()
   "The current evil state. Requires `evil-mode' to be enabled."
   (when (bound-and-true-p evil-local-mode)
-    (let-alist (cond
-                ((evil-normal-state-p)   '((face    . doom-modeline-evil-normal-state)
-                                           (icon    . "nf-md-alpha_n_circle")
-                                           (unicode . "🅝")))
-                ((evil-emacs-state-p)    '((face    . doom-modeline-evil-emacs-state)
-                                           (icon    . "nf-md-alpha_e_circle")
-                                           (unicode . "🅔")))
-                ((evil-insert-state-p)   '((face    . doom-modeline-evil-insert-state)
-                                           (icon    . "nf-md-alpha_i_circle")
-                                           (unicode . "🅘")))
-                ((evil-motion-state-p)   '((face    . doom-modeline-evil-motion-state)
-                                           (icon    . "nf-md-alpha_m_circle")
-                                           (unicode . "🅜")))
-                ((evil-visual-state-p)   '((face    . doom-modeline-evil-visual-state)
-                                           (icon    . "nf-md-alpha_v_circle")
-                                           (unicode . "🅥")))
-                ((evil-operator-state-p) '((face    . doom-modeline-evil-operator-state)
-                                           (icon    . "nf-md-alpha_o_circle")
-                                           (unicode . "🅞")))
-                ((evil-replace-state-p)  '((face    . doom-modeline-evil-replace-state)
-                                           (icon    . "nf-md-alpha_r_circle")
-                                           (unicode . "🅡")))
-                (t                       '((face    . doom-modeline-evil-user-state)
-                                           (icon    . "nf-md-alpha_u_circle")
-                                           (unicode . "🅤"))))
+    (let* ((builtin (cond
+                     ((evil-normal-state-p)   '((face . doom-modeline-evil-normal-state)
+                                                (icon . "nf-md-alpha_n_circle")
+                                                (unicode . "🅝")))
+                     ((evil-emacs-state-p)    '((face . doom-modeline-evil-emacs-state)
+                                                (icon . "nf-md-alpha_e_circle")
+                                                (unicode . "🅔")))
+                     ((evil-insert-state-p)   '((face . doom-modeline-evil-insert-state)
+                                                (icon . "nf-md-alpha_i_circle")
+                                                (unicode . "🅘")))
+                     ((evil-motion-state-p)   '((face . doom-modeline-evil-motion-state)
+                                                (icon . "nf-md-alpha_m_circle")
+                                                (unicode . "🅜")))
+                     ((evil-visual-state-p)   '((face . doom-modeline-evil-visual-state)
+                                                (icon . "nf-md-alpha_v_circle")
+                                                (unicode . "🅥")))
+                     ((evil-operator-state-p) '((face . doom-modeline-evil-operator-state)
+                                                (icon . "nf-md-alpha_o_circle")
+                                                (unicode . "🅞")))
+                     ((evil-replace-state-p)  '((face . doom-modeline-evil-replace-state)
+                                                (icon . "nf-md-alpha_r_circle")
+                                                (unicode . "🅡")))
+                     (t                       '((face . doom-modeline-evil-user-state)
+                                                (icon . "nf-md-alpha_u_circle")
+                                                (unicode . "🅤")))))
+           (from-function (and doom-modeline-evil-icon-function
+                               (functionp doom-modeline-evil-icon-function)
+                               (funcall doom-modeline-evil-icon-function evil-state)))
+           (overrides (append from-function
+                              (cdr (assq evil-state doom-modeline-evil-icon-alist))))
+           (icon (or (plist-get overrides :icon) (alist-get 'icon builtin)))
+           (unicode (or (plist-get overrides :unicode) (alist-get 'unicode builtin)))
+           (text (or (plist-get overrides :text)
+                     ;; Users can set `evil-xxx-state-tag'
+                     (let ((tag (evil-state-property evil-state :tag t)))
+                       (if (stringp tag) tag (funcall tag))))))
       (doom-modeline--modal-icon
-       ;; Users can set `evil-xxx-state-tag'
-       (let ((tag (evil-state-property evil-state :tag t)))
-         (if (stringp tag) tag (funcall tag)))
-       .face
+       text
+       (alist-get 'face builtin)
        (evil-state-property evil-state :name t)
-       .icon
-       .unicode))))
+       icon
+       unicode
+       (plist-get overrides :set)
+       (and (or (plist-get overrides :icon)
+                (plist-get overrides :unicode))
+            t)))))
 
 (defsubst doom-modeline--overwrite ()
   "The current overwrite state which is enabled by command `overwrite-mode'."
@@ -2823,6 +2840,52 @@ doom-modeline hides."
               (t 'doom-modeline-lsp-warning)))
     'doom-modeline-lsp-warning))
 
+(defun doom-modeline-eglot-code-actions ()
+  "Return the mode-line spec for available Eglot code actions."
+  (when (and (bound-and-true-p eglot--managed-mode)
+             (boundp 'eglot-code-action-indications)
+             (memq 'mode-line eglot-code-action-indications)
+             (boundp 'eglot--suggestion-overlay)
+             (overlay-buffer eglot--suggestion-overlay)
+             (boundp 'eglot-code-action-indicator)
+             (fboundp 'eglot--mode-line-props))
+    (eglot--mode-line-props
+     (concat eglot-code-action-indicator
+             (number-to-string
+              (length (overlay-get eglot--suggestion-overlay
+                                   'eglot--actions))))
+     'eglot-code-action-indicator-face
+     '((mouse-1 eglot-code-actions-at-mouse
+                "execute code actions at point")))))
+
+(defun doom-modeline--eglot-mode-line-info ()
+  "Return Eglot's mode-line status as a string, or nil.
+
+Render `doom-modeline-eglot-mode-line-format' the same way Eglot
+renders `mode-line-misc-info', omitting the menu entry (the `lsp'
+segment already provides an icon with the same mouse bindings).
+Elements are separated by \"/\", as in issue #762.  Requests and
+their progress are updated on every redisplay, so nothing is cached."
+  (when (and doom-modeline-lsp-progress
+             (bound-and-true-p eglot--managed-mode))
+    (let (parts)
+      (cond
+       ;; Modern eglot (Emacs 29+ and current GNU ELPA) exposes the
+       ;; mode-line constructs as public functions.
+       ((listp doom-modeline-eglot-mode-line-format)
+        (dolist (elem doom-modeline-eglot-mode-line-format)
+          (unless (eq elem 'eglot-mode-line-menu)
+            (let ((render (format-mode-line elem)))
+              (unless (equal render "")
+                (push render parts))))))
+       ;; Older eglot provided a function instead.
+       ((fboundp 'eglot--mode-line-format)
+        (let ((render (funcall 'eglot--mode-line-format)))
+          (when (and render (not (equal render "")))
+            (push render parts)))))
+      (when parts
+        (string-trim (mapconcat #'identity (nreverse parts) "/"))))))
+
 (defun doom-modeline-update-eglot ()
   "Update cached eglot state."
   (setq doom-modeline--eglot
@@ -2902,19 +2965,30 @@ mouse-1: Toggle citre mode"
                             ((bound-and-true-p citre-mode)
                              doom-modeline--tags)))
                 (sep (doom-modeline-spc)))
-      (concat
-       sep
-       (doom-modeline-display-icon icon)
-       sep))))
+      (let ((info (doom-modeline--eglot-mode-line-info)))
+        (concat
+         sep
+         (doom-modeline-display-icon icon)
+         (when (and info (not (string-empty-p info)))
+           (concat sep (doom-modeline-display-text info)))
+         sep)))))
+
+(defvar doom-modeline--eglot-misc-info nil
+  "Original `eglot--managed-mode' entry in `mode-line-misc-info'.")
 
 (defun doom-modeline-override-eglot ()
   "Override `eglot' mode-line."
-  (if (and doom-modeline-lsp
-           (bound-and-true-p doom-modeline-mode))
-      (setq mode-line-misc-info
-            (delq (assq 'eglot--managed-mode mode-line-misc-info) mode-line-misc-info))
-    (add-to-list 'mode-line-misc-info
-                 `(eglot--managed-mode (" [" eglot--mode-line-format "] ")))))
+  (when-let* ((entry (or doom-modeline--eglot-misc-info
+                         (assq 'eglot--managed-mode mode-line-misc-info))))
+    (setq doom-modeline--eglot-misc-info entry)
+    (if (and doom-modeline-lsp
+             (bound-and-true-p doom-modeline-mode))
+        (setq mode-line-misc-info (delq entry mode-line-misc-info))
+      ;; Restore eglot's own entry.  Rebuilding it here would drop the
+      ;; progress constructs of modern eglot, which no longer binds
+      ;; `eglot--mode-line-format'.
+      (unless (member entry mode-line-misc-info)
+        (add-to-list 'mode-line-misc-info entry)))))
 (add-hook 'eglot-managed-mode-hook #'doom-modeline-override-eglot)
 (add-hook 'doom-modeline-mode-hook #'doom-modeline-override-eglot)
 

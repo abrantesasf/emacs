@@ -1,10 +1,10 @@
 ;; -*- no-byte-compile: t; lexical-binding: nil -*-
-(define-package "ess" "20260928.1214"
+(define-package "ess" "20261218.1646"
   "Emacs Speaks Statistics."
   '((emacs "25.1"))
   :url "https://ess.r-project.org/"
-  :commit "9154a214ec5cfd9e3ec1aa7cc7556f997bc7c993"
-  :revdesc "9154a214ec5c"
+  :commit "464609d09211818da64c25b26ddaeeac5c19e8f2"
+  :revdesc "464609d09211"
   :authors '(("David Smith" . "dsmith@stats.adelaide.edu.au")
              ("A.J. Rossini" . "blindglobe@gmail.com")
              ("Richard M. Heiberger" . "rmh@temple.edu")

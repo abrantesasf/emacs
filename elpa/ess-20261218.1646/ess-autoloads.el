@@ -11,19 +11,23 @@
 
 ;;; Generated autoloads from ess.el
 
-(autoload 'ess-version "ess" "\
-Return a string with ESS version information." t)
-(autoload 'ess-submit-bug-report "ess" "\
-Submit a bug report to the ESS maintainers." t)
+(autoload 'ess-version "ess"
+"Return a string with ESS version information." t)
+(autoload 'ess-submit-bug-report "ess"
+"Submit a bug report to the ESS maintainers." t)
 (register-definition-prefixes "ess" '("ess"))
 
 
 ;;; Generated autoloads from ess-bugs-d.el
 
-(autoload 'ess-bugs-mode "ess-bugs-d" "\
-Major mode for BUGS.
+(autoload 'ess-bugs-mode "ess-bugs-d"
+"Major mode for BUGS.
 
-(fn)" t)
+In addition to any hooks its parent mode `ess-mode' might have run,
+this mode runs the hook `ess-bugs-mode-hook', as the final or
+penultimate step during initialization.
+
+\\{ess-bugs-mode-map}" t)
 (add-to-list 'auto-mode-alist '("\\.[Bb][Uu][Gg]\\'" . ess-bugs-mode))
 (add-to-list 'auto-mode-alist '("\\.[Bb][Oo][Gg]\\'" . ess-bugs-mode))
 (add-to-list 'auto-mode-alist '("\\.[Bb][Mm][Dd]\\'" . ess-bugs-mode))
@@ -37,8 +41,8 @@ Major mode for BUGS.
 
 ;;; Generated autoloads from ess-custom.el
 
-(defvar ess-lisp-directory (file-name-directory (or load-file-name buffer-file-name)) "\
-Directory containing ess-site.el(c) and other ESS Lisp files.")
+(defvar ess-lisp-directory (file-name-directory (or load-file-name buffer-file-name))
+"Directory containing ess-site.el(c) and other ESS Lisp files.")
 (custom-autoload 'ess-lisp-directory "ess-custom" t)
 (add-to-list 'load-path (directory-file-name ess-lisp-directory))
 (add-to-list 'load-path (directory-file-name (expand-file-name "obsolete" ess-lisp-directory)))
@@ -55,12 +59,16 @@ Directory containing ess-site.el(c) and other ESS Lisp files.")
 
 ;;; Generated autoloads from ess-gretl.el
 
-(autoload 'ess-gretl-mode "ess-gretl" "\
-Major mode for editing gretl source.  See `ess-mode' for more help.
+(autoload 'ess-gretl-mode "ess-gretl"
+"Major mode for editing gretl source.  See `ess-mode' for more help.
 
-(fn)" t)
-(autoload 'gretl "ess-gretl" "\
-Call `gretl',
+In addition to any hooks its parent mode might have run, this mode
+runs the hook `ess-gretl-mode-hook', as the final or penultimate step
+during initialization.
+
+\\{ess-gretl-mode-map}" t)
+(autoload 'gretl "ess-gretl"
+"Call `gretl',
 Optional prefix (C-u) allows to set command line arguments, such as
 --vsize.  This should be OS agnostic.
 If you have certain command line arguments that should always be passed
@@ -77,8 +85,8 @@ to gretl, put them in the variable `inferior-gretl-args'.
 
 ;;; Generated autoloads from ess-inf.el
 
-(autoload 'ess-load-file "ess-inf" "\
-Load FILENAME into an inferior ESS process.
+(autoload 'ess-load-file "ess-inf"
+"Load FILENAME into an inferior ESS process.
 This handles Tramp when working on a remote.
 
 (fn &optional FILENAME)" t)
@@ -87,12 +95,16 @@ This handles Tramp when working on a remote.
 
 ;;; Generated autoloads from ess-julia.el
 
-(autoload 'ess-julia-mode "ess-julia" "\
-Major mode for julia files.
+(autoload 'ess-julia-mode "ess-julia"
+"Major mode for julia files.
 
-(fn)" t)
-(autoload 'run-ess-julia "ess-julia" "\
-Start an inferior julia process.
+In addition to any hooks its parent mode `julia-mode' might have run,
+this mode runs the hook `ess-julia-mode-hook', as the final or
+penultimate step during initialization.
+
+\\{ess-julia-mode-map}" t)
+(autoload 'run-ess-julia "ess-julia"
+"Start an inferior julia process.
 Optional prefix START-ARGS (\\[universal-argument]) allows to set
 command line arguments, such as --load=<file>. This should be OS
 agnostic. If you have certain command line arguments that should
@@ -106,8 +118,8 @@ always be passed to julia, put them in the variable
 
 ;;; Generated autoloads from ess-mode.el
 
-(autoload 'ess-mode "ess-mode" "\
-Major mode for editing ESS source.
+(autoload 'ess-mode "ess-mode"
+"Major mode for editing ESS source.
 Optional arg ALIST describes how to customize the editing mode.
 Optional arg PROC-NAME is name of associated inferior process.
 
@@ -174,7 +186,9 @@ Variables controlling indentation style:
 Furthermore, \\[ess-set-style] command enables you to set up predefined ess-mode
 indentation style. See `ess-style-alist' for predefined styles.
 
-(fn)" t)
+In addition to any hooks its parent mode `prog-mode' might have run,
+this mode runs the hook `ess-mode-hook', as the final or penultimate
+step during initialization." t)
 (register-definition-prefixes "ess-mode" '("ess-"))
 
 
@@ -190,8 +204,8 @@ indentation style. See `ess-style-alist' for predefined styles.
 
 ;;; Generated autoloads from ess-r-mode.el
 
-(autoload 'run-ess-r "ess-r-mode" "\
-Call \\='R\\=', the \\='GNU S\\=' system from the R Foundation.
+(autoload 'run-ess-r "ess-r-mode"
+"Call \\='R\\=', the \\='GNU S\\=' system from the R Foundation.
 Optional prefix (\\[universal-argument]) allows to set command line arguments, such as
 --vsize.  This should be OS agnostic.
 If you have certain command line arguments that should always be passed
@@ -202,14 +216,18 @@ such strings, or any other non-nil value.  In the latter case, you
 will be prompted to enter arguments interactively.
 
 (fn &optional START-ARGS)" t)
-(autoload 'R "ess-r-mode" "\
-
+(autoload 'R "ess-r-mode"
+"
 
 (fn &optional START-ARGS)" t)
-(autoload 'ess-r-mode "ess-r-mode" "\
-Major mode for editing R source.  See `ess-mode' for more help.
+(autoload 'ess-r-mode "ess-r-mode"
+"Major mode for editing R source.  See `ess-mode' for more help.
 
-(fn)" t)
+In addition to any hooks its parent mode might have run, this mode
+runs the hook `ess-r-mode-hook', as the final or penultimate step
+during initialization.
+
+\\{ess-r-mode-map}" t)
 (defalias 'R-mode #'ess-r-mode)
 (defalias 'r-mode #'ess-r-mode)
 (add-to-list 'auto-mode-alist '("/R/.*\\.q\\'" . ess-r-mode))
@@ -217,10 +235,14 @@ Major mode for editing R source.  See `ess-mode' for more help.
 (add-to-list 'auto-mode-alist '("\\.[rR]profile\\'" . ess-r-mode))
 (add-to-list 'auto-mode-alist '("NAMESPACE\\'" . ess-r-mode))
 (add-to-list 'auto-mode-alist '("CITATION\\'" . ess-r-mode))
-(autoload 'ess-r-transcript-mode "ess-r-mode" "\
-A Major mode for R transcript files.
+(autoload 'ess-r-transcript-mode "ess-r-mode"
+"A Major mode for R transcript files.
 
-(fn)" t)
+In addition to any hooks its parent mode `ess-transcript-mode' might
+have run, this mode runs the hook `ess-r-transcript-mode-hook', as the
+final or penultimate step during initialization.
+
+\\{ess-r-transcript-mode-map}" t)
 (add-to-list 'auto-mode-alist '("\\.[Rr]out\\'" . ess-r-transcript-mode))
 (add-to-list 'interpreter-mode-alist '("Rscript" . ess-r-mode))
 (add-to-list 'interpreter-mode-alist '("r" . ess-r-mode))
@@ -245,24 +267,22 @@ A Major mode for R transcript files.
 
 ;;; Generated autoloads from ess-rd.el
 
-(autoload 'Rd-mode "ess-rd" "\
-Major mode for editing R documentation source files.
+(autoload 'Rd-mode "ess-rd"
+"Major mode for editing R documentation source files.
 
 Type \\[list-abbrevs] to display the built-in abbrevs for Rd
 keywords.To automatically turn on the abbrev(iate) features, add
 the following to your Emacs configuration file:
 
-  (add-hook \\='Rd-mode-hook #\\='abbrev-mode)
-
-(fn)" t)
+  (add-hook \\='Rd-mode-hook #\\='abbrev-mode)" t)
 (add-to-list 'auto-mode-alist '("\\.Rd\\'" . Rd-mode))
 (register-definition-prefixes "ess-rd" '("Rd-"))
 
 
 ;;; Generated autoloads from ess-rdired.el
 
-(autoload 'ess-rdired "ess-rdired" "\
-Show R objects from the global environment in a separate buffer.
+(autoload 'ess-rdired "ess-rdired"
+"Show R objects from the global environment in a separate buffer.
 You may interact with these objects, see `ess-rdired-mode' for
 details." t)
 (register-definition-prefixes "ess-rdired" '("ess-rdired-"))
@@ -270,22 +290,22 @@ details." t)
 
 ;;; Generated autoloads from ess-roxy.el
 
-(autoload 'ess-roxy-mode "ess-roxy" "\
-Minor mode for editing ROxygen documentation.
+(autoload 'ess-roxy-mode "ess-roxy"
+"Minor mode for editing ROxygen documentation.
 
-This is a minor mode.  If called interactively, toggle the
-`Ess-Roxy mode' mode.  If the prefix argument is positive, enable
-the mode, and if it is zero or negative, disable the mode.
+This is a minor mode.  If called interactively, toggle the `Ess-Roxy
+mode' mode.  If the prefix argument is positive, enable the mode, and if
+it is zero or negative, disable the mode.
 
-If called from Lisp, toggle the mode if ARG is `toggle'.  Enable
-the mode if ARG is nil, omitted, or is a positive number.
-Disable the mode if ARG is a negative number.
+If called from Lisp, toggle the mode if ARG is `toggle'.  Enable the
+mode if ARG is nil, omitted, or is a positive number.  Disable the mode
+if ARG is a negative number.
 
 To check whether the minor mode is enabled in the current buffer,
-evaluate `ess-roxy-mode'.
+evaluate the variable `ess-roxy-mode'.
 
-The mode's hook is called both when the mode is enabled and when
-it is disabled.
+The mode's hook is called both when the mode is enabled and when it is
+disabled.
 
 (fn &optional ARG)" t)
 (register-definition-prefixes "ess-roxy" '("ess-"))
@@ -305,10 +325,14 @@ it is disabled.
 
 ;;; Generated autoloads from ess-sas-d.el
 
-(autoload 'SAS-mode "ess-sas-d" "\
-Major mode for editing SAS source.  See `ess-mode' for more help.
+(autoload 'SAS-mode "ess-sas-d"
+"Major mode for editing SAS source.  See `ess-mode' for more help.
 
-(fn)" t)
+In addition to any hooks its parent mode might have run, this mode
+runs the hook `SAS-mode-hook', as the final or penultimate step during
+initialization.
+
+\\{SAS-mode-map}" t)
 (add-to-list 'auto-mode-alist '("\\.[Ss][Aa][Ss]\\'" . SAS-mode))
 (register-definition-prefixes "ess-sas-d" '("SAS" "ess-" "inferior-SAS-args"))
 
@@ -320,8 +344,8 @@ Major mode for editing SAS source.  See `ess-mode' for more help.
 
 ;;; Generated autoloads from ess-sp6-d.el
 
-(autoload 'S+-mode "ess-sp6-d" "\
-Major mode for editing S+ source.  See `ess-mode' for more help.
+(autoload 'S+-mode "ess-sp6-d"
+"Major mode for editing S+ source.  See `ess-mode' for more help.
 
 (fn &optional PROC-NAME)" t)
 (register-definition-prefixes "ess-sp6-d" '("S+" "ess-"))
@@ -339,8 +363,8 @@ Major mode for editing S+ source.  See `ess-mode' for more help.
 
 ;;; Generated autoloads from ess-trns.el
 
-(autoload 'ess-transcript-mode "ess-trns" "\
-Major mode for transcript files.
+(autoload 'ess-transcript-mode "ess-trns"
+"Major mode for transcript files.
 
 Type \\[ess-transcript-send-command] to send a command in the
 transcript to the current inferior process. \\[ess-transcript-copy-command]
@@ -350,22 +374,24 @@ the process buffer first.
 Type \\[ess-transcript-clean-region] to delete all outputs and prompts
 in the region, leaving only the commands.
 
-(fn)" t)
+In addition to any hooks its parent mode `ess-mode' might have run,
+this mode runs the hook `ess-transcript-mode-hook', as the final or
+penultimate step during initialization." t)
 (register-definition-prefixes "ess-trns" '("ess-transcript-"))
 
 
 ;;; Generated autoloads from ess-utils.el
 
-(defvar ess-elisp-trace-mode nil "\
-Non-nil if Ess-Elisp-Trace mode is enabled.
+(defvar ess-elisp-trace-mode nil
+"Non-nil if Ess-Elisp-Trace mode is enabled.
 See the `ess-elisp-trace-mode' command
 for a description of this minor mode.
 Setting this variable directly does not take effect;
 either customize it (see the info node `Easy Customization')
 or call the function `ess-elisp-trace-mode'.")
 (custom-autoload 'ess-elisp-trace-mode "ess-utils" nil)
-(autoload 'ess-elisp-trace-mode "ess-utils" "\
-Toggle tracing of ess-prefixed functions.
+(autoload 'ess-elisp-trace-mode "ess-utils"
+"Toggle tracing of ess-prefixed functions.
 
 Tracing is useful for debugging background ESS behaviour. When
 enabled, all functions prefixed in `ess-' and `inferior-ess' are
@@ -373,18 +399,18 @@ instrumented with `trace-function'. Tracing is turned off by
 calling `untrace-function' on these functions.
 
 This is a global minor mode.  If called interactively, toggle the
-`Ess-Elisp-Trace mode' mode.  If the prefix argument is positive,
-enable the mode, and if it is zero or negative, disable the mode.
+`Ess-Elisp-Trace mode' mode.  If the prefix argument is positive, enable
+the mode, and if it is zero or negative, disable the mode.
 
-If called from Lisp, toggle the mode if ARG is `toggle'.  Enable
-the mode if ARG is nil, omitted, or is a positive number.
-Disable the mode if ARG is a negative number.
+If called from Lisp, toggle the mode if ARG is `toggle'.  Enable the
+mode if ARG is nil, omitted, or is a positive number.  Disable the mode
+if ARG is a negative number.
 
 To check whether the minor mode is enabled in the current buffer,
 evaluate `(default-value \\='ess-elisp-trace-mode)'.
 
-The mode's hook is called both when the mode is enabled and when
-it is disabled.
+The mode's hook is called both when the mode is enabled and when it is
+disabled.
 
 (fn &optional ARG)" t)
 (register-definition-prefixes "ess-utils" '("ess-" "with-ess-process-buffer"))
@@ -392,8 +418,8 @@ it is disabled.
 
 ;;; Generated autoloads from essd-els.el
 
-(autoload 'ess-remote "essd-els" "\
-Execute this command from within a buffer running a process.
+(autoload 'ess-remote "essd-els"
+"Execute this command from within a buffer running a process.
 It runs `ess-add-ess-process' to add the PROC-NAME to
 `ess-process-name-alist' and to make it the
 `ess-current-process-name'. It then prompts the user for an ESS
