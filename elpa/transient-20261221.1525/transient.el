@@ -6,8 +6,8 @@
 ;; Homepage: https://github.com/magit/transient
 ;; Keywords: extensions
 
-;; Package-Version: 20261113.1458
-;; Package-Revision: 93423bb0c97a
+;; Package-Version: 20261221.1525
+;; Package-Revision: 2b204c2d62e0
 ;; Package-Requires: (
 ;;     (emacs   "28.1")
 ;;     (compat  "31.1")
@@ -98,7 +98,7 @@ similar defect.") :emergency))
 (declare-function Man-getpage-in-background "man" (topic))
 
 (defvar Man-notify-method)
-(defvar pp-default-function) ; since Emacs 29.1
+(defvar pp-default-function) ; since Emacs 30.1
 
 (define-obsolete-variable-alias
   'transient-show-popup

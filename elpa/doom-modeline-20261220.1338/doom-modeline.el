@@ -4,8 +4,8 @@
 
 ;; Author: Vincent Zhang <seagle0128@gmail.com>
 ;; Homepage: https://github.com/seagle0128/doom-modeline
-;; Package-Version: 20261218.1123
-;; Package-Revision: ff7333a429f5
+;; Package-Version: 20261220.1338
+;; Package-Revision: 9194380dee2b
 ;; Package-Requires: ((emacs "25.1") (compat "30.1.0.0") (nerd-icons "0.1.0") (shrink-path "0.3.1") (timeout "2.1.6"))
 ;; Keywords: faces mode-line
 
@@ -51,6 +51,7 @@
 ;; - An indicator for debug state
 ;; - An indicator for remote host
 ;; - An indicator for LSP state with lsp-mode or eglot
+;; - An indicator for Jupyter REPL kernel state with jupyter
 ;; - An indicator for github notifications
 ;; - An indicator for unread emails with mu4e-alert
 ;; - An indicator for unread emails with gnus (basically builtin)
@@ -90,7 +91,7 @@
 
 (doom-modeline-def-modeline 'main
   '(eldoc bar window-state workspace-name window-number modals matches follow buffer-info remote-host buffer-position word-count parrot selection-info)
-  '(compilation objed-state misc-info project-name persp-name battery grip irc mu4e gnus github debug repl lsp spell minor-modes input-method indent-info buffer-encoding major-mode process vcs check time))
+  '(compilation objed-state misc-info project-name persp-name battery grip irc mu4e gnus github debug repl jupyter lsp spell minor-modes input-method indent-info buffer-encoding major-mode process vcs check time))
 
 (doom-modeline-def-modeline 'minimal
   '(bar window-number modals matches buffer-info-simple)
@@ -129,12 +130,12 @@
   '(compilation objed-state misc-info battery debug minor-modes input-method indent-info buffer-encoding major-mode time))
 
 (doom-modeline-def-modeline 'pdf
-  '(bar window-number modals matches buffer-info reader-pages)
+  '(bar window-number modals matches buffer-info org-noter-notes reader-pages)
   '(compilation misc-info major-mode process vcs time))
 
 (doom-modeline-def-modeline 'org-src
   '(eldoc bar window-state window-number modals matches buffer-info buffer-position word-count parrot selection-info)
-  '(compilation objed-state misc-info debug lsp minor-modes input-method indent-info buffer-encoding major-mode process check time))
+  '(compilation objed-state misc-info debug lsp jupyter minor-modes input-method indent-info buffer-encoding major-mode process check time))
 
 (doom-modeline-def-modeline 'helm
   '(bar helm-buffer-id helm-number helm-follow helm-prefix-argument)

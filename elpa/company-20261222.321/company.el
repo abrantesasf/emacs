@@ -5,8 +5,8 @@
 ;; Author: Nikolaj Schumacher
 ;; Maintainer: Dmitry Gutov <dmitry@gutov.dev>
 ;; URL: http://company-mode.github.io/
-;; Package-Version: 20261130.238
-;; Package-Revision: c3acb31650ad
+;; Package-Version: 20261222.321
+;; Package-Revision: 62071e1856e6
 ;; Keywords: abbrev, convenience, matching
 ;; Package-Requires: ((emacs "26.1") (posframe "1.5.1"))
 
@@ -1269,9 +1269,11 @@ MAX-LEN is how far back to try to match the IDLE-BEGIN-AFTER-RE regexp."
                 (let ((res (apply #'completion-emacs22-all-completions args)))
                   (when res (setq keep-suffix nil))
                   res)))
-             (completion-styles-alist (copy-tree completion-styles-alist))
-             ((nth 2 (assoc 'emacs22 completion-styles-alist))
-              wrapper)
+             (completion-styles-alist
+              (cons
+               (when (assoc 'emacs22 completion-styles-alist)
+                 (list 'emacs22 'completion-emacs22-try-completion wrapper))
+               completion-styles-alist))
              (completion-lazy-hilit t)
              (completion-lazy-hilit-fn nil)
              (all (completion-all-completions (concat prefix suffix)
@@ -1362,40 +1364,42 @@ be recomputed when this value changes."
                (remhash k company--cache)))
            company--cache))
 
-(defun company-call-backend (&rest args)
-  (company--force-sync #'company-call-backend-raw args company-backend))
+(defun company-call-backend (command &rest args)
+  (company--force-sync
+   (company-call-backend-raw company-backend command args)
+   company-backend
+   command))
 
-(defun company--force-sync (fun args backend)
-  (let ((value (apply fun args)))
-    (if (not (eq (car-safe value) :async))
-        value
-      (let ((res 'trash)
-            (start (time-to-seconds)))
-        (funcall (cdr value)
-                 (lambda (result) (setq res result)))
-        (while (eq res 'trash)
-          (if (> (- (time-to-seconds) start) company-async-timeout)
-              (error "Company: backend %s async timeout with args %s"
-                     backend args)
-            ;; XXX: Reusing the trick from company--fetch-candidates here
-            ;; doesn't work well: sit-for isn't a good fit when we want to
-            ;; ignore pending input (results in too many calls).
-            ;; FIXME: We should deal with this by standardizing on a kind of
-            ;; Future object that knows how to sync itself. In most cases (but
-            ;; not all), by calling accept-process-output, probably.
-            (sleep-for company-async-wait)))
-        res))))
+(defun company--force-sync (value backend command)
+  (if (not (eq (car-safe value) :async))
+      value
+    (let ((res 'trash)
+          (start (time-to-seconds)))
+      (funcall (cdr value)
+               (lambda (result) (setq res result)))
+      (while (eq res 'trash)
+        (if (> (- (time-to-seconds) start) company-async-timeout)
+            (error "Company: backend %s async timeout with command %s"
+                   backend command)
+          ;; XXX: Reusing the trick from company--fetch-candidates here
+          ;; doesn't work well: sit-for isn't a good fit when we want to
+          ;; ignore pending input (results in too many calls).
+          ;; FIXME: We should deal with this by standardizing on a kind of
+          ;; Future object that knows how to sync itself. In most cases (but
+          ;; not all), by calling accept-process-output, probably.
+          (sleep-for company-async-wait)))
+      res)))
 
-(defun company-call-backend-raw (&rest args)
+(defun company-call-backend-raw (backend command args)
   (condition-case-unless-debug err
-      (if (functionp company-backend)
-          (apply company-backend args)
-        (apply #'company--multi-backend-adapter company-backend args))
+      (if (functionp backend)
+          (apply backend command args)
+        (company--multi-backend-adapter backend command args))
     (user-error (user-error
                  "Company: backend %s user-error: %s"
-                 company-backend (error-message-string err)))
+                 backend (error-message-string err)))
     (error (error "Company: backend %s error \"%s\" with args %s"
-                  company-backend (error-message-string err) args))))
+                  backend (error-message-string err) (cons command args)))))
 
 (defun company--multi-available-p (backend)
   (and (not (keywordp backend))
@@ -1410,7 +1414,7 @@ be recomputed when this value changes."
 (defvar-local company--multi-uncached-backends nil)
 (defvar-local company--multi-min-prefix nil)
 
-(defun company--multi-backend-adapter (backends command &rest args)
+(defun company--multi-backend-adapter (backends command args)
   (let* ((separate (memq :separate backends)))
     (pcase command
       (`candidates
@@ -1443,7 +1447,9 @@ be recomputed when this value changes."
          (cl-dolist (backend backends)
            (when (and (company--multi-available-p backend)
                       (setq value (company--force-sync
-                                   backend (cons command args) backend)))
+                                   (apply backend command args)
+                                   backend
+                                   command)))
              (when (and (eq command 'ignore-case)
                         (eq value 'keep-prefix))
                (setq value t))
@@ -1454,7 +1460,9 @@ be recomputed when this value changes."
          (when (> (length arg) 0)
            (let* ((backend (or (get-text-property 0 'company-backend arg)
                                (company--multi-first-available backends)))
-                  (entity (company--force-sync backend '(prefix) backend))
+                  (entity (company--force-sync (funcall backend 'prefix)
+                                               backend
+                                               'prefix))
                   (prefix (company--prefix-str entity))
                   (suffix (company--suffix-str entity))
                   (company-backend backend))
@@ -1471,7 +1479,10 @@ be recomputed when this value changes."
       (_
        (let ((arg (car args)))
          (when (> (length arg) 0)
-           (let ((backend (or (get-text-property 0 'company-backend arg)
+           (let ((backend (or (get-text-property 0 'company-backend
+                                                 (or (and (eq command 'pre-render)
+                                                          (nth 1 args))
+                                                     arg))
                               (company--multi-first-available backends))))
              (apply backend command args))))))))
 
@@ -1482,7 +1493,8 @@ be recomputed when this value changes."
     (dolist (backend backends)
       (let* ((entity (and
                       (company--multi-available-p backend)
-                      (company--force-sync backend '(prefix) backend)))
+                      (company--force-sync (funcall backend 'prefix)
+                                           backend 'prefix)))
              new-len)
         (when (stringp (company--prefix-str entity))
           (setq new-len (company--prefix-len entity))
@@ -1601,7 +1613,7 @@ be recomputed when this value changes."
                                  (if (company--good-prefix-p bp min-length)
                                      (setq backend-prefix (company--prefix-str bp)
                                            suffix (company--suffix-str bp))
-                                   (push backend company--multi-uncached-backends)
+                                   (cl-pushnew backend company--multi-uncached-backends)
                                    nil)))
                          collect (cons (funcall backend 'candidates backend-prefix suffix)
                                        (company--multi-candidates-mapper
@@ -1611,7 +1623,8 @@ be recomputed when this value changes."
                                         ;; candidates received from the first
                                         ;; backend in the group.
                                         (not (eq backend first-backend)))))))
-    (company--merge-async pairs (lambda (values) (apply #'append values)))))
+    ;; This is mutating, but `company--preprocess-candidates' does it already.
+    (company--merge-async pairs (lambda (values) (apply #'nconc values)))))
 
 (defun company--multi-candidates-mapper (backend separate tag)
   (lambda (candidates)
@@ -1638,9 +1651,9 @@ be recomputed when this value changes."
        :async
        (lambda (callback)
          (let* (lst
-                (pending (mapcar #'car pairs))
+                (pending (length pairs))
                 (finisher (lambda ()
-                            (unless pending
+                            (when (zerop (cl-decf pending))
                               (funcall callback
                                        (funcall merger
                                                 (nreverse lst)))))))
@@ -1650,7 +1663,6 @@ be recomputed when this value changes."
                     (val (car pair))
                     (mapper (cdr pair))
                     (this-finisher (lambda (res)
-                                     (setq pending (delq val pending))
                                      (setcar cell (funcall mapper res))
                                      (funcall-interactively finisher))))
                (if (not (eq :async (car-safe val)))
@@ -1875,7 +1887,8 @@ update if FORCE-UPDATE."
           (setq candidates (company--preprocess-candidates
                             (company--fetch-candidates prefix suffix)))
           ;; Save in cache.
-          (push (cons prefix candidates) company-candidates-cache)))
+          (when candidates
+            (push (cons prefix candidates) company-candidates-cache))))
     (setq company--show-inline nil)
     ;; Only now apply the predicate and transformers.
     (company--postprocess-candidates candidates)))
@@ -1895,7 +1908,9 @@ update if FORCE-UPDATE."
          ;; rely on the result (e.g. insert common, or finish completion).
          (c (if company--manual-now
                 (company-call-backend 'candidates prefix suffix)
-              (company-call-backend-raw 'candidates prefix suffix))))
+              (company-call-backend-raw company-backend
+                                        'candidates
+                                        (list prefix suffix)))))
     (if (not (eq (car c) :async))
         c
       (let ((res 'none))
@@ -1961,10 +1976,24 @@ update if FORCE-UPDATE."
       (setcdr c2
               (let ((str (pop c2)))
                 (while (let ((str2 (car c2)))
-                         (if (not (equal str str2))
-                             (progn
-                               (setq extras 'unk)
-                               nil)
+                         (cond
+                          ((not (equal str str2))
+                           (setq extras 'unk)
+                           nil)
+                          ((and (eq extras 'unk)
+                                (not (equal str (cadr c2))))
+                           ;; Span of 2 equal strings.  No need to allocate the
+                           ;; extras list, it would only be used once.
+                           (and
+                            (equal (company-call-backend
+                                    'kind str)
+                                   (company-call-backend
+                                    'kind str2))
+                            (equal (company-call-backend
+                                    'annotation str)
+                                   (company-call-backend
+                                    'annotation str2))))
+                          (t
                            (when (eq extras 'unk)
                              (setq extras (list (cons (company-call-backend
                                                        'annotation str)
@@ -1977,7 +2006,7 @@ update if FORCE-UPDATE."
                              (if (member extra2 extras)
                                  t
                                (push extra2 extras)
-                               nil))))
+                               nil)))))
                   (pop c2))
                 c2)))))
 
@@ -2557,6 +2586,7 @@ For more details see `company-insertion-on-trigger' and
 (defun company--begin-new ()
   (let ((min-prefix (company--prefix-min-length))
         entity c)
+    (setq company-candidates-cache nil)
     (cl-dolist (backend (if company-backend
                             ;; prefer manual override
                             (list company-backend)
@@ -2567,19 +2597,19 @@ For more details see `company-insertion-on-trigger' and
                 (when (company--maybe-init-backend backend)
                   (let ((company-backend backend))
                     (company-call-backend 'prefix)))
-              (company--multi-backend-adapter backend 'prefix)))
+              (company--multi-backend-adapter backend 'prefix nil)))
       (when entity
         (when (and (company--good-prefix-p entity min-prefix)
                    (or (not company-inhibit-inside-symbols)
                        company--manual-action
                        (zerop (length (company--suffix-str entity)))))
+          (setq company-backend backend)
           (let ((ignore-case (company-call-backend 'ignore-case)))
             ;; Keep this undocumented, esp. while only 1 backend needs it.
             (company-call-backend 'set-min-prefix min-prefix)
             (setq company-prefix (company--prefix-str entity)
                   company-suffix (company--suffix-str entity)
                   company-point (point)
-                  company-backend backend
                   c (catch 'interrupted
                       (company-calculate-candidates company-prefix ignore-case
                                                     company-suffix)))
@@ -3871,12 +3901,11 @@ If SHOW-VERSION is non-nil, show the version in the echo area."
                                  &optional scrollbar)
   (let* ((margin (length left))
          (common (company--common-or-matches value))
-         (_ (setq value
-                  (company--clean-string
-                   (company-reformat (company--pre-render value)))
-                  annotation (and annotation
+         (_ (setq annotation (and annotation
                                   (company--clean-string
-                                   (company--pre-render annotation t)))))
+                                   (company--pre-render annotation value)))
+                  value (company--clean-string
+                         (company-reformat (company--pre-render value)))))
          (ann-ralign company-tooltip-align-annotations)
          (ann-padding (or company-tooltip-annotation-padding 0))
          (ann-truncate (< width
@@ -3962,8 +3991,8 @@ If SHOW-VERSION is non-nil, show the version in the echo area."
           (push (cons (car md) (cadr md)) res))))
     res))
 
-(defun company--pre-render (str &optional annotation-p)
-  (or (company-call-backend 'pre-render str annotation-p)
+(defun company--pre-render (str &optional orig-str)
+  (or (company-call-backend 'pre-render str orig-str)
       (progn
         (when (or (text-property-not-all 0 (length str) 'face nil str)
                   (text-property-not-all 0 (length str) 'mouse-face nil str))
@@ -4732,19 +4761,20 @@ Delay is determined by `company-tooltip-idle-delay'."
     (and old (not (eq new 'no)))))
 
 (defun company--show-inline-check ()
-  (let* ((boundaries (and company-candidates (company--boundaries)))
-         (prefix (car boundaries))
-         (suffix (cdr boundaries))
-         (ignore-case (company-call-backend 'ignore-case))
-         (candidate (car company-candidates)))
-    (and (not (cdr company-candidates))
-         company-common
-         (not (eq t (compare-strings prefix nil nil
-                                     candidate nil nil
-                                     t)))
-         (string-suffix-p suffix candidate ignore-case)
-         (or (eq ignore-case 'keep-prefix)
-             (string-prefix-p prefix company-common)))))
+  (when (and (not (cdr company-candidates))
+             company-common
+             company-selection)
+    (let* ((boundaries (and company-candidates (company--boundaries)))
+           (prefix (car boundaries))
+           (suffix (cdr boundaries))
+           (ignore-case (company-call-backend 'ignore-case))
+           (candidate (car company-candidates)))
+      (and (not (eq t (compare-strings prefix nil nil
+                                       candidate nil nil
+                                       t)))
+           (string-suffix-p suffix candidate ignore-case)
+           (or (eq ignore-case 'keep-prefix)
+               (string-prefix-p prefix company-common))))))
 
 (defun company-tooltip-visible-p ()
   "Returns whether the tooltip is visible."

@@ -63,7 +63,7 @@ disabled.
 
 ;;; Generated autoloads from doom-modeline-segments.el
 
-(register-definition-prefixes "doom-modeline-segments" '("doom-m"))
+(register-definition-prefixes "doom-modeline-segments" '("doom-m" "org-noter--session"))
 
 ;;; End of scraped data
 

@@ -385,6 +385,19 @@ messages.  It has no effect outside `org-mode' buffers and requires
   :type 'boolean
   :group 'doom-modeline)
 
+(defcustom doom-modeline-enable-code-point nil
+  "Whether display the Unicode code point of the character after point.
+
+When non-nil, the `buffer-position' segment shows a \"U+XXXX\" token for
+the character after point, the same side of point described by
+`what-cursor-position'.  Newline, carriage return, tab and space are
+ignored, and nothing is shown at the end of the accessible portion.
+
+This option requires `doom-modeline-enable-buffer-position' to be
+non-nil.  It is off by default to keep the modeline unchanged."
+  :type 'boolean
+  :group 'doom-modeline)
+
 (defcustom doom-modeline-buffer-encoding t
   "Whether display the buffer encoding."
   :type '(choice (const :tag "Always" t)
@@ -685,6 +698,15 @@ Non-nil to display in the mode-line."
   :type 'boolean
   :group 'doom-modeline)
 
+(defcustom doom-modeline-jupyter t
+  "Whether display the Jupyter REPL kernel state.
+
+Non-nil to display the state in the mode-line when
+`jupyter-repl-interaction-mode' is enabled.  The state is provided by
+`jupyter-repl-interaction-mode-line' from the `jupyter' package."
+  :type 'boolean
+  :group 'doom-modeline)
+
 (defcustom doom-modeline-lsp t
   "Whether display the `lsp' state.
 
@@ -802,6 +824,18 @@ It requires `mu4e-alert' package."
   :type 'boolean
   :group 'doom-modeline)
 
+(defcustom doom-modeline-org-noter-notes t
+  "Whether to display the number of org-noter notes on the current page.
+
+It requires the `org-noter' package and an active org-noter session in
+the document buffer.  The segment is inert when org-noter is not loaded
+or no session is active, so the default does not change the modeline for
+users who do not use org-noter.  When org-noter's own mode-line segment
+is already present, the doom-modeline segment suppresses itself to avoid
+showing the count twice."
+  :type 'boolean
+  :group 'doom-modeline)
+
 (defcustom doom-modeline-gnus nil
   "Whether to display notifications from gnus.
 
@@ -829,9 +863,20 @@ configured in `gnus-demon-timestep'."
   :group 'doom-modeline)
 
 (defcustom doom-modeline-gnus-excluded-groups nil
-  "A list of groups to be excluded from the unread count.
-Groups' names list in `gnus-newsrc-alist'`"
-  :type '(repeat string)
+  "Groups to be excluded from the `gnus' unread count.
+
+This is either a list of group names or a predicate function.
+
+When a list, a group is excluded if its name (as found in
+`gnus-newsrc-alist') is a member, compared with `equal'.
+
+When a function, it is called with one argument, the group name
+string, and a non-nil return value excludes that group from the
+count.  A predicate can express a whitelist, a regex match, or any
+other rule, e.g. (lambda (group) (string-prefix-p \"nntp\" group))."
+  :type '(choice
+          (repeat :tag "List of group names" string)
+          (function :tag "Predicate called with the group name"))
   :group 'doom-modeline)
 
 (defcustom doom-modeline-irc t
@@ -895,6 +940,19 @@ If nil, display only if the mode line is active."
 
 (defcustom doom-modeline-always-visible-segments nil
   "A list of segments that should be visible even in inactive windows."
+  :type '(repeat symbol)
+  :group 'doom-modeline)
+
+(defcustom doom-modeline-inactive-segments nil
+  "Segments to show in inactive windows.
+
+When non-nil, only the segments listed here are displayed in inactive
+windows; every other segment is hidden there.  When nil (the default),
+inactive windows keep the previous behavior.
+
+Each element is a segment name (a symbol) as used in
+`doom-modeline-def-modeline'.  This option never affects the active
+window."
   :type '(repeat symbol)
   :group 'doom-modeline)
 
@@ -1044,6 +1102,16 @@ Also see the face `doom-modeline-unread-number'."
 (defface doom-modeline-unread-number
   '((t (:inherit doom-modeline :slant italic)))
   "Face for unread number in the mode-line.  Used by GitHub, mu4e, etc."
+  :group 'doom-modeline-faces)
+
+(defface doom-modeline-org-noter-notes-exist
+  '((t (:inherit doom-modeline-info)))
+  "Face for the org-noter note count when notes exist on the page."
+  :group 'doom-modeline-faces)
+
+(defface doom-modeline-org-noter-no-notes
+  '((t (:inherit doom-modeline-warning)))
+  "Face for the org-noter note count when no notes exist on the page."
   :group 'doom-modeline-faces)
 
 (defface doom-modeline-bar
@@ -1392,8 +1460,21 @@ used as an advice to window creation functions."
   "Whether the segment NAME should be displayed."
   (and
    (or (doom-modeline--active)
-       (member name doom-modeline-always-visible-segments))
+       (member name doom-modeline-always-visible-segments)
+       (and doom-modeline-inactive-segments
+            (memq name doom-modeline-inactive-segments)))
    (not doom-modeline--limited-width-p)))
+
+(defun doom-modeline--segment-shown-p (name)
+  "Return non-nil if segment NAME may be shown in the current window.
+
+This is the gate applied to every segment at redisplay time by
+`doom-modeline--prepare-segments'.  When `doom-modeline-inactive-segments'
+is nil (the default) this is a single variable lookup, so the default
+path stays cheap."
+  (or (null doom-modeline-inactive-segments)
+      (doom-modeline--active)
+      (memq name doom-modeline-inactive-segments)))
 
 (defun doom-modeline-set-selected-window (&rest _)
   "Set `doom-modeline-current-window' appropriately."
@@ -1453,7 +1534,13 @@ Each element is (NAME . ((lhs-segments...) (rhs-segments...))).")
              (push seg forms))
             ((symbolp seg)
              (cond ((setq it (alist-get seg doom-modeline--fn-alist))
-                    (push (list :eval (list it)) forms))
+                    (push (list :eval
+                                (list 'if
+                                      (list 'doom-modeline--segment-shown-p
+                                            (list 'quote seg))
+                                      (list it)
+                                      ""))
+                          forms))
                    ((setq it (alist-get seg doom-modeline--var-alist))
                     (push it forms))
                    ((error "%s is not a defined segment" seg))))
@@ -2039,6 +2126,12 @@ Return nil if no project was found."
        (with-current-buffer buf
          (setq doom-modeline--project-root nil
                doom-modeline--project-root-abbrev-cache nil))))))
+
+(doom-modeline-add-variable-watcher
+ 'doom-modeline-inactive-segments
+ (lambda (_sym _val op _where)
+   (when (eq op 'set)
+     (force-mode-line-update t))))
 
 (defun doom-modeline-project-p ()
   "Check if the file is in a project."

@@ -91,6 +91,9 @@
 (defvar iedit-occurrences-overlays)
 (defvar ispell-dictionary)
 (defvar ispell-local-dictionary)
+(defvar doom-modeline-jupyter)
+(defvar doom-modeline-enable-code-point)
+(defvar jupyter-repl-interaction-mode)
 (defvar kele-menu-map)
 (defvar keycast-invisible-mode)
 (defvar keycast-mode-line-format)
@@ -106,6 +109,7 @@
 (defvar objed--obj-state)
 (defvar objed--object)
 (defvar objed-modeline-setup-func)
+(defvar org-noter--session nil)
 (defvar persp-nil-name)
 (defvar phi-replace--mode-line-format)
 (defvar phi-search--overlays)
@@ -210,6 +214,7 @@
 (declare-function jsonrpc--request-continuations "jsonrpc" t t)
 (declare-function jsonrpc-last-error "jsonrpc" t t)
 (declare-function jsonrpc-name "jsonrpc" t t)
+(declare-function jupyter-repl-interaction-mode-line "ext:jupyter-repl")
 (declare-function kele-current-context-name "ext:kele")
 (declare-function kele-current-namespace "ext:kele")
 (declare-function keycast-format "ext:keycast")
@@ -231,6 +236,7 @@
 (declare-function mu4e-search "ext:mu4e")
 (declare-function nyan-create "ext:nyan-mode")
 (declare-function org-edit-src-save "org-src")
+(declare-function org-noter--session-num-notes-in-view "ext:org-noter-core" (session))
 (declare-function parrot-create "ext:parrot")
 (declare-function pdf-cache-number-of-pages "ext:pdf-cache" t t)
 (declare-function persp-add-buffer "ext:persp-mode")
@@ -2328,10 +2334,49 @@ major mode or the narrowing changes; see `doom-modeline--src-line-cache'."
                             (when (and line (> line 0)) line))))))))
       (cdr doom-modeline--src-line-cache))))
 
+(defvar-local doom-modeline--code-point-cache-point nil
+  "Point the cached code-point text was computed for.")
+(defvar-local doom-modeline--code-point-cache-tick nil
+  "Buffer modification tick of the cached code-point text.")
+(defvar-local doom-modeline--code-point-cache-text nil
+  "Cached \"U+XXXX\" text, or nil when no code point should be shown.")
+
+(defun doom-modeline--code-point-text ()
+  "Return the cached Unicode code point text for the character after point.
+Return nil when disabled, at the end of the accessible portion, or for
+whitespace characters (space, tab, newline and carriage return).  The
+cache is keyed by point and the buffer modification tick so that both
+moving point and editing text invalidate it."
+  (when doom-modeline-enable-code-point
+    (let ((pos (point))
+          (tick (buffer-modified-tick)))
+      (unless (and (eq doom-modeline--code-point-cache-point pos)
+                   (eq doom-modeline--code-point-cache-tick tick))
+        (setq doom-modeline--code-point-cache-point pos
+              doom-modeline--code-point-cache-tick tick
+              doom-modeline--code-point-cache-text
+              (let ((ch (char-after pos)))
+                (when (and ch
+                           (not (memq ch '(?\s ?\t ?\n ?\r))))
+                  (format " U+%04X" ch)))))
+      doom-modeline--code-point-cache-text)))
+
+(doom-modeline-add-variable-watcher
+ 'doom-modeline-enable-code-point
+ (lambda (_sym _val op _where)
+   (when (eq op 'set)
+     (dolist (buf (buffer-list))
+       (with-current-buffer buf
+         (setq doom-modeline--code-point-cache-point nil
+               doom-modeline--code-point-cache-tick nil
+               doom-modeline--code-point-cache-text nil)))
+     (force-mode-line-update t))))
+
 (doom-modeline-def-segment buffer-position
   "The buffer position information.
-Respects `doom-modeline-enable-buffer-position' and, for the line within
-the current Org Babel source block, `doom-modeline-enable-src-line'."
+Respects `doom-modeline-enable-buffer-position', for the line within
+the current Org Babel source block `doom-modeline-enable-src-line', and
+for the Unicode code point after point `doom-modeline-enable-code-point'."
   (when doom-modeline-enable-buffer-position
     (let* ((visible (doom-modeline--segment-visible 'buffer-position))
            (sep (doom-modeline-spc))
@@ -2343,7 +2388,8 @@ mouse-1: Display Line and Column Mode Menu")
            (local-map mode-line-column-line-number-mode-map)
            (src-line (and doom-modeline-enable-src-line
                           (doom-modeline--src-line)))
-           (src-line-text (and src-line (format "src:%d" src-line))))
+           (src-line-text (and src-line (format "src:%d" src-line)))
+           (code-point-text (doom-modeline--code-point-text)))
       `(,wsep
 
         ;; Line and column
@@ -2373,6 +2419,14 @@ mouse-1: Display Line and Column Mode Menu")
          local-map ,local-map)
 
         ((or line-number-mode column-number-mode)
+         ,sep)
+
+        ;; Unicode code point after point
+        (,code-point-text
+         (:propertize ,code-point-text
+          face ,face
+          help-echo "Unicode code point after point"
+          mouse-face ,mouse-face)
          ,sep)
 
         ;; Line within the current Org Babel source block
@@ -2425,7 +2479,7 @@ mouse-1: Display Line and Column Mode Menu")
 ;;
 
 (defun doom-modeline--modal-icon (text face help-echo &optional icon unicode
-                                        icon-set override)
+                                       icon-set override)
   "Display the model icon with FACE and HELP-ECHO.
 TEXT is alternative if icon is not available.  ICON-SET defaults to
 `mdicon'.  When OVERRIDE is non-nil, ICON and UNICODE are used even if
@@ -2733,6 +2787,32 @@ mouse-3: Describe current input method")
       (concat
        sep
        (doom-modeline-display-icon icon)
+       sep))))
+
+
+;;
+;; Jupyter
+;;
+
+(defun doom-modeline--jupyter-status ()
+  "Return the Jupyter REPL kernel status string, or nil.
+The status is produced by `jupyter-repl-interaction-mode-line' from
+the `jupyter' package: `*' means the kernel is busy, `-' means idle
+and connected, `x' means disconnected.  Returns nil in buffers that
+are not associated with a Jupyter REPL."
+  (when (and (fboundp 'jupyter-repl-interaction-mode-line)
+             (bound-and-true-p jupyter-repl-interaction-mode))
+    (jupyter-repl-interaction-mode-line)))
+
+(doom-modeline-def-segment jupyter
+  "The Jupyter REPL kernel state."
+  (when doom-modeline-jupyter
+    (when-let* ((status (doom-modeline--jupyter-status))
+                (sep (doom-modeline-spc)))
+      (concat
+       sep
+       (propertize (string-trim status)
+                   'face 'doom-modeline-buffer-minor-mode)
        sep))))
 
 
@@ -3222,7 +3302,7 @@ mouse-1: Toggle Debug on Quit"
 ;; Reader Pages
 ;;
 
-;; PDF
+;; PDF view
 (defvar-local doom-modeline--pdf-pages nil)
 (defun doom-modeline-update-pdf-pages ()
   "Update PDF pages."
@@ -3247,6 +3327,15 @@ mouse-1: Toggle Debug on Quit"
             (add-hook 'post-command-hook
                       #'doom-modeline-update-reader-pages nil t)))
 
+;; EMuReader
+(defun doom-modeline-update-emureader-pages ()
+  "Update emureader pages."
+  (when (and (bound-and-true-p emureader-current-doc-pagecount)
+             (fboundp 'emureader-current-doc-pagenumber))
+    (format "  P%d/P%d "
+            (or (emureader-current-doc-pagenumber) 0)
+            emureader-current-doc-pagecount)))
+
 ;; PDF pages (`pdf-view-mode'), Emacs Reader pages (`reader-mode') and
 ;; EMuReader pages (`emureader-mode') share one segment.  Each backend's
 ;; own cache is read; `cond' dispatches on buffer mode or variable.
@@ -3263,17 +3352,59 @@ mouse-1: Toggle Debug on Quit"
   (cond
    ;; EMuReader
    ((derived-mode-p 'emureader-mode)
-    (when (and (bound-and-true-p emureader-current-doc-pagecount)
-               (fboundp 'emureader-current-doc-pagenumber))
-      (format "  P%d/P%d "
-              (or (emureader-current-doc-pagenumber) 0)
-              emureader-current-doc-pagecount)))
+    (doom-modeline-update-emureader-pages))
    ;; Emacs Reader
    ((derived-mode-p 'reader-mode)
     doom-modeline--reader-pages)
-   ;; PDF
+   ;; PDF view
    ((derived-mode-p 'pdf-view-mode)
     doom-modeline--pdf-pages)))
+
+
+;;
+;; Org-noter notes
+;;
+
+(defvar-local doom-modeline--org-noter-notes nil
+  "Cached (COUNT . TEXT) for the org-noter notes segment.
+TEXT is rebuilt only when COUNT changes.")
+
+(defun doom-modeline--org-noter-native-segment-p ()
+  "Return non-nil when org-noter's own mode-line segment is present.
+`org-noter-doc-mode' prepends (:eval (org-noter--mode-line-text)) to
+`mode-line-format'; showing our own count as well would duplicate it."
+  (member '(:eval (org-noter--mode-line-text)) mode-line-format))
+
+(defun doom-modeline--org-noter-notes-text ()
+  "Return the cached org-noter note-count text, or nil.
+Return nil when org-noter is not loaded, has no active session in this
+buffer, or when its native mode-line segment is already present."
+  (when (and (fboundp 'org-noter--session-num-notes-in-view)
+             (bound-and-true-p org-noter--session)
+             (not (doom-modeline--org-noter-native-segment-p)))
+    (let* ((session org-noter--session)
+           (count (or (org-noter--session-num-notes-in-view session) 0))
+           (cache doom-modeline--org-noter-notes))
+      (unless (and cache (eq (car cache) count))
+        (setq doom-modeline--org-noter-notes
+              (cons count
+                    (propertize
+                     (cond ((zerop count) " 0 notes ")
+                           ((= count 1) " 1 note ")
+                           (t (format " %d notes " count)))
+                     'face (if (zerop count)
+                               'doom-modeline-org-noter-no-notes
+                             'doom-modeline-org-noter-notes-exist)
+                     'help-echo "Number of org-noter notes on the current page"))))
+      (cdr doom-modeline--org-noter-notes))))
+
+(doom-modeline-def-segment org-noter-notes
+  "Display the number of org-noter notes on the current page.
+Respects `doom-modeline-org-noter-notes'."
+  (when (and doom-modeline-org-noter-notes
+             (doom-modeline--segment-visible 'org-noter-notes))
+    (doom-modeline--org-noter-notes-text)))
+
 
 ;;
 ;; `mu4e' notifications
@@ -3369,6 +3500,16 @@ mouse-1: Toggle Debug on Quit"
 (defvar doom-modeline--gnus-unread-mail 0)
 (defvar doom-modeline--gnus-started nil
   "Used to determine if gnus has started.")
+
+(defun doom-modeline--gnus-group-excluded-p (group)
+  "Return non-nil if GROUP should be excluded from the unread count.
+`doom-modeline-gnus-excluded-groups' is either a list of group names
+or a predicate called with GROUP (a string); in the latter case a
+non-nil return value means exclude."
+  (if (functionp doom-modeline-gnus-excluded-groups)
+      (funcall doom-modeline-gnus-excluded-groups group)
+    (seq-contains-p doom-modeline-gnus-excluded-groups group)))
+
 (defun doom-modeline-update-gnus-status (&rest _)
   "Get the total number of unread news of gnus group."
   (setq doom-modeline--gnus-unread-mail
@@ -3378,7 +3519,7 @@ mouse-1: Toggle Debug on Quit"
             (mapc (lambda (g)
                     (let* ((group (car g))
                            (unread (eval `(gnus-group-unread ,group))))
-                      (when (and (not (seq-contains-p doom-modeline-gnus-excluded-groups group))
+                      (when (and (not (doom-modeline--gnus-group-excluded-p group))
                                  (numberp unread)
                                  (> unread 0))
                         (setq total-unread-news-number (+ total-unread-news-number unread)))))

@@ -3,8 +3,8 @@
 ;; URL: https://github.com/slime/slime
 ;; Package-Requires: ((emacs "24.3") (macrostep "0.9"))
 ;; Keywords: languages, lisp, slime
-;; Package-Version: 20261208.1830
-;; Package-Revision: 6234c9d378f4
+;; Package-Version: 20261221.2000
+;; Package-Revision: db3ab6d9e338
 
 ;;;; License and Commentary
 
@@ -2783,7 +2783,9 @@ ASK asks the user."
             (if secs (format "  [%.2f secs]" secs))
             (when return-type
               " => ")
-            return-type)))
+            (when return-type
+              "%s"))
+           return-type))
 
 (defun slime-highlight-notes (notes)
   "Highlight compiler notes, warnings, and errors in the buffer."
