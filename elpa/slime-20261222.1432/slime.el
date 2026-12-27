@@ -3,8 +3,8 @@
 ;; URL: https://github.com/slime/slime
 ;; Package-Requires: ((emacs "24.3") (macrostep "0.9"))
 ;; Keywords: languages, lisp, slime
-;; Package-Version: 20261221.2000
-;; Package-Revision: db3ab6d9e338
+;; Package-Version: 20261222.1432
+;; Package-Revision: 475d28a154aa
 
 ;;;; License and Commentary
 
@@ -3715,7 +3715,7 @@ more than one space."
                  (let ((slime-completion-at-point-functions*
                          (cl-remove-if-not #'fboundp slime-completion-at-point-functions)))
                    (run-hook-with-args-until-success
-                    'slime-completion-at-point-functions))))))
+                    'slime-completion-at-point-functions*))))))
     (if (and fun
              (symbolp fun)
              (or slime-fuzzy-default-completion-ui

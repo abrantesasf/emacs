@@ -5,8 +5,8 @@
 ;; Author: Nikolaj Schumacher
 ;; Maintainer: Dmitry Gutov <dmitry@gutov.dev>
 ;; URL: http://company-mode.github.io/
-;; Package-Version: 20261222.321
-;; Package-Revision: 62071e1856e6
+;; Package-Version: 20261224.446
+;; Package-Revision: a230bd64e2d7
 ;; Keywords: abbrev, convenience, matching
 ;; Package-Requires: ((emacs "26.1") (posframe "1.5.1"))
 
@@ -364,11 +364,7 @@ the minimum padding, and otherwise just the constant one."
                         (assq backend company-safe-backends))
                 (cl-return t))))))
 
-(defcustom company-backends `(company-bbdb
-                              ,@(unless (version<= "26" emacs-version)
-                                  (list 'company-nxml))
-                              ,@(unless (version<= "26" emacs-version)
-                                  (list 'company-css))
+(defcustom company-backends '(company-bbdb
                               company-semantic
                               company-cmake
                               company-capf
@@ -1104,9 +1100,6 @@ minibuffer if it's in configured frontends: use `company-childframe'."
   "Checks if the keys are part of company's overriding keymap"
   (or (equal [company-dummy-event] keys)
       (commandp (lookup-key company-my-keymap keys))))
-
-;; To avoid warnings in Emacs < 26.
-(declare-function line-number-display-width "indent.c")
 
 (defun company--posn-col-row (posn)
   (let* ((col-row (if (>= emacs-major-version 29)
@@ -1846,6 +1839,8 @@ update if FORCE-UPDATE."
             (while candidates
               (let ((candidate (pop candidates)))
                 (when (and (string= candidate selected)
+                           (equal (company-call-backend 'kind candidate)
+                                  (company-call-backend 'kind selected))
                            (equal (company-call-backend 'annotation candidate)
                                   (company-call-backend 'annotation selected)))
                   (throw 'found t)))
@@ -2077,7 +2072,7 @@ end of the match."
   "Width of the margin that shows the icons, in characters."
   :type 'integer)
 
-(defun company--render-icons-margin (icon-mapping root-dir candidate selected)
+(defun company--render-icons-margin (icon-mapping icons-dir candidate selected)
   (if-let* ((ws (window-system))
             (candidate candidate)
             (kind (company-call-backend 'kind candidate))
@@ -2103,7 +2098,10 @@ end of the match."
                                base-size)
                              (* company-icon-margin dfw))))))
              (spec (list 'image
-                         :file (expand-file-name icon-file root-dir)
+                         :file (concat company-icons-root
+                                       icons-dir
+                                       "/"
+                                       icon-file)
                          :type 'svg
                          :width icon-size
                          :height icon-size
@@ -2132,14 +2130,14 @@ end of the match."
 (defun company-vscode-dark-icons-margin (candidate selected)
   "Margin function which returns icons from vscode's dark theme."
   (company--render-icons-margin company-vscode-icons-mapping
-                                (expand-file-name "vscode-dark" company-icons-root)
+                                "vscode-dark"
                                 candidate
                                 selected))
 
 (defun company-vscode-light-icons-margin (candidate selected)
   "Margin function which returns icons from vscode's light theme."
   (company--render-icons-margin company-vscode-icons-mapping
-                                (expand-file-name "vscode-light" company-icons-root)
+                                "vscode-light"
                                 candidate
                                 selected))
 
@@ -2616,7 +2614,8 @@ For more details see `company-insertion-on-trigger' and
             (cond
              ((or (null c) (eq c 'new-input))
               (when company--manual-action
-                (message "No completion found")))
+                (message "No completion found"))
+              (company-cancel))
              ((and company-abort-on-unique-match
                    (company--unique-match-p c company-prefix company-suffix ignore-case)
                    (if company--manual-action
@@ -2887,13 +2886,17 @@ each one wraps a part of the input string."
                "\\|")))
 
 (defun company--permutations (lst)
-  (if (not lst)
-      '(nil)
+  (cond
+   ((not lst)
+    '(nil))
+   ((not (cdr lst))
+    (list lst))
+   (t
     (mapcan
      (lambda (e)
        (mapcar (lambda (perm) (cons e perm))
                (company--permutations (cl-remove e lst :count 1))))
-     lst)))
+     lst))))
 
 (defun company--search (text lines)
   (let ((re (funcall company-search-regexp-function text))
@@ -2987,9 +2990,9 @@ each one wraps a part of the input string."
   "Abort searching the completion candidates."
   (interactive)
   (company--search-assert-enabled)
-  (company-search-mode 0)
   (company-set-selection company--search-old-selection t)
-  (setq company-selection-changed company--search-old-changed))
+  (setq company-selection-changed company--search-old-changed)
+  (company-search-mode 0))
 
 (defun company-search-other-char ()
   (interactive)
@@ -3010,16 +3013,8 @@ each one wraps a part of the input string."
 (defvar company-search-map
   (let ((i 0)
         (keymap (make-keymap)))
-    (if (fboundp 'max-char)
-        (set-char-table-range (nth 1 keymap) (cons #x100 (max-char))
-                              'company-search-printing-char)
-      (with-no-warnings
-        ;; obsolete in Emacs 23
-        (let ((l (generic-character-list))
-              (table (nth 1 keymap)))
-          (while l
-            (set-char-table-default table (car l) 'company-search-printing-char)
-            (setq l (cdr l))))))
+    (set-char-table-range (nth 1 keymap) (cons #x100 (max-char))
+                          'company-search-printing-char)
     (define-key keymap [t] 'company-search-other-char)
     (while (< i ?\s)
       (define-key keymap (make-string 1 i) 'company-search-other-char)
@@ -3458,8 +3453,7 @@ from the candidates list.")
       ;; `display-line-numbers-mode' is enabled in internal buffers
       ;; that breaks width calculation, so need to disable (bug#59311)
       (when (bound-and-true-p display-line-numbers-mode)
-        (with-no-warnings ;; Emacs 25
-          (display-line-numbers-mode -1)))
+        (display-line-numbers-mode -1))
       (delete-region (point-min) (point-max))
       (insert string)
       (if (fboundp #'buffer-text-pixel-size)
@@ -3481,9 +3475,9 @@ from the candidates list.")
             (when dedicated
               (set-window-dedicated-p nil dedicated))))))))
 
-(defun company--string-width (str)
+(defun company--string-width (str &optional spw)
   (if (display-graphic-p)
-      (ceiling (/ (company--string-pixel-width str)
+      (ceiling (/ (or spw (company--string-pixel-width str))
                   (float (default-font-width))))
     (string-width str)))
 
@@ -3800,6 +3794,7 @@ If SHOW-VERSION is non-nil, show the version in the echo area."
                   current-capf (car (bound-and-true-p
                                      company-capf--current-completion-data)))
           (error (setq annotations 'error)))))
+    (run-hook-with-args 'company-after-completion-hook nil)
     (pop-to-buffer (get-buffer-create "*company-diag*"))
     (setq buffer-read-only nil)
     (erase-buffer)
@@ -4027,12 +4022,13 @@ If SHOW-VERSION is non-nil, show the version in the echo area."
                "")
               (t
                ;; FIXME: Maybe move that counting later to a non-replacement loop.
-               (let ((msw (company--string-width match)))
+               (let* ((spw (company--string-pixel-width match))
+                      (sw (company--string-width match spw)))
                  (cl-incf add-pixels
                           (- (* (default-font-width)
-                                msw)
-                             (company--string-pixel-width match)))
-                 (cl-incf add-length (- msw (length match)))
+                                sw)
+                             spw))
+                 (cl-incf add-length (- sw (length match)))
                  match
                  ))
               ))
@@ -4088,11 +4084,6 @@ If SHOW-VERSION is non-nil, show the version in the echo area."
  "use `company-quick-access-hint-key' instead,
 but adjust the expected values appropriately."
  "0.10.0")
-
-(defsubst company--window-height ()
-  (if (fboundp 'window-screen-lines)
-      (floor (window-screen-lines))
-    (window-body-height)))
 
 (defun company--window-width (&optional pixelwise)
   (let ((ww (window-body-width nil pixelwise)))
@@ -4428,7 +4419,7 @@ Value of SELECTED determines the added face."
   "Calculate the appropriate tooltip height.
 Returns a negative number if the tooltip should be displayed above point."
   (let* ((lines (company--row))
-         (below (- (company--window-height) 1 lines)))
+         (below (- (floor (window-screen-lines)) 1 lines)))
     (if (and (< below (min company-tooltip-minimum
                            (if company-search-mode
                                (1+ company-candidates-length)

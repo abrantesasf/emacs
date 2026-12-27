@@ -1,9 +1,9 @@
 ;; -*- no-byte-compile: t; lexical-binding: nil -*-
-(define-package "slime" "20261221.2000"
+(define-package "slime" "20261222.1432"
   "Superior Lisp Interaction Mode for Emacs."
   '((emacs     "24.3")
     (macrostep "0.9"))
   :url "https://github.com/slime/slime"
-  :commit "db3ab6d9e3384157a6ef2aeeb125518a0ade40ec"
-  :revdesc "db3ab6d9e338"
+  :commit "475d28a154aae6d9d2f7d0f04208c5c87b9186ee"
+  :revdesc "475d28a154aa"
   :keywords '("languages" "lisp" "slime"))
