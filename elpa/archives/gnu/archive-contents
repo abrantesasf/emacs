@@ -622,14 +622,14 @@
       (:authors ("Stephen Meister" . "pallagun@gmail.com"))
       (:commit . "fa979dfafa1beb374bf42e937f0b5b99ed06222e"))])
  (crdt
-  . [(0 3 9) ((emacs (27 1)))
+  . [(0 3 11) ((emacs (27 1)))
      "Collaborative editing using Conflict-free Replicated Data Types"
      tar
      ((:url . "https://code.librehq.com/qhong/crdt.el")
       (:keywords "collaboration" "crdt")
       (:maintainer "Qiantan Hong" . "qhong@alum.mit.edu")
       (:authors ("Qiantan Hong" . "qhong@alum.mit.edu"))
-      (:commit . "9843a3ce31561519d791eccca74973cb495dfc8b"))])
+      (:commit . "c1e6b626c6a5274c39e39cfe23b1fe19816f2da9"))])
  (crisp
   . [(1 3 6) nil "CRiSP/Brief Emacs emulator" tar
      ((:keywords "emulations" "brief" "crisp")
@@ -1101,7 +1101,7 @@
       (:url . "https://elpa.gnu.org/packages/elisp-benchmarks.html")
       (:commit . "1a3d97954957a95a179806e0d49ca6d178b097af"))])
  (ellama
-  . [(1 39 1)
+  . [(1 44 2)
      ((emacs (28 1)) (llm (0 33 0)) (plz (0 8)) (transient (0 7))
       (compat (29 1)) (yaml (1 2 3)))
      "Tool for interacting with LLMs" tar
@@ -1109,7 +1109,7 @@
       (:keywords "help" "local" "tools")
       (:maintainer "Sergey Kostyaev" . "sskostyaev@gmail.com")
       (:authors ("Sergey Kostyaev" . "sskostyaev@gmail.com"))
-      (:commit . "60fbd7833868ab8d66ad8733edab552296a22aa6"))])
+      (:commit . "13ba9d026ee618e49330df0cd28f43a5d3f2c3ff"))])
  (emacs-gc-stats
   . [(1 4 2) ((emacs (25 1))) "Collect Emacs GC statistics" tar
      ((:url . "https://git.sr.ht/~yantar92/emacs-gc-stats")
@@ -1959,14 +1959,14 @@
       (:authors ("Sean Whitton" . "spwhitton@spwhitton.name"))
       (:commit . "00b8f65effe4f2673e6450d70000644b266aa78a"))])
  (llm
-  . [(0 34 2)
+  . [(0 35 0)
      ((emacs (28 1)) (plz (0 8)) (plz-event-source (0 1 1))
       (plz-media-type (0 2 1)) (compat (29 1)))
      "Interface to pluggable llm backends" tar
      ((:url . "https://github.com/ahyatt/llm")
       (:maintainer "Andrew Hyatt" . "ahyatt@gmail.com")
       (:authors ("Andrew Hyatt" . "ahyatt@gmail.com"))
-      (:commit . "394904ec3aed2c6a797101f8694f5cd58d8663ce"))])
+      (:commit . "034684ba74e68e959aae97aebf0602872d46ce73"))])
  (lmc
   . [(1 4) nil "Little Man Computer in Elisp" tar
      ((:maintainer "Stefan Monnier" . "monnier@iro.umontreal.ca")
@@ -3132,13 +3132,13 @@
       (:authors ("Artur Malabarba" . "emacs@endlessparentheses.com"))
       (:commit . "fffe8d0b42b143a2e7df0470d9049fa57b6ecac5"))])
  (spacious-padding
-  . [(0 9 1) ((emacs (28 1)))
+  . [(0 9 2) ((emacs (28 1)))
      "Increase the padding/spacing of frames and windows" tar
      ((:url . "https://github.com/protesilaos/spacious-padding")
       (:keywords "convenience" "focus" "writing" "presentation")
       (:maintainer "Protesilaos" . "info@protesilaos.com")
       (:authors ("Protesilaos" . "info@protesilaos.com"))
-      (:commit . "7461d9a9c8aa3e706c169a11c33cf4925c46c43f"))])
+      (:commit . "145843073a8a8961521b4a8dfc14649460ef78f4"))])
  (speedrect
   . [(0 7) ((emacs (29 1)) (compat (30)))
      "Fast modal rectangle commands" tar
@@ -3417,14 +3417,14 @@
       (:url . "https://elpa.gnu.org/packages/track-changes.html")
       (:commit . "e119514ae8b391f41577d22d4e41cc3fea7ab9eb"))])
  (tramp
-  . [(2 8 2 5) ((emacs (28 1)))
+  . [(2 8 2 6) ((emacs (28 1)))
      "Transparent Remote Access, Multiple Protocol" tar
      ((:url . "https://www.gnu.org/software/tramp/")
       (:keywords "comm" "processes")
       (:maintainer "Michael Albinus" . "michael.albinus@gmx.de")
       (:authors ("Kai Großjohann" . "kai.grossjohann@gmx.net")
 		("Michael Albinus" . "michael.albinus@gmx.de"))
-      (:commit . "1b4b05082a1d68faebfb56b47fd0fa1700b93175"))])
+      (:commit . "71463395ebc2f44ff0322035af9034df1bd07574"))])
  (tramp-hlo
   . [(0 0 2) ((tramp (2 8 0 5)))
      "High level operations as Tramp handlers" tar
